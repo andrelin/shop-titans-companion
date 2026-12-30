@@ -1298,9 +1298,12 @@ function ExplainPanel({ blueprints }: { blueprints: Blueprint[] }) {
           Unlike the rest of this model, the transcendence AP interaction has{" "}
           <em>not</em> been calibrated against in-game readings yet, so the
           feature is off by default and clearly flagged when on. The current
-          guesses: flat adds are treated as base-stat increases (applied after
-          quality scaling, uncapped, and able to add a stat the item doesn't
-          natively have), CRIT/EVA adds are additive percentages, and the{" "}
+          guesses: flat adds are treated as base-stat increases — scaled by
+          quality like the item's own stats (the 26.8.0 and 26.9.0 release
+          notes say transcendence stats are now affected by item quality, but
+          no in-game reading has confirmed it), uncapped, and able to add a
+          stat the item doesn't natively have — CRIT/EVA adds are additive
+          percentages, scaled by quality the same way, and the{" "}
           <code>+10% Base</code> slot — like a Starforged boost — multiplies the
           base + enchant + flat-add total. Whether flat adds should really be
           scaled by those percentages is itself unconfirmed. Once a real reading

@@ -897,7 +897,7 @@ describe("EXPERIMENTAL transcendence (unverified estimate)", () => {
     expect(omitted).toBe(noField);
   });
 
-  it("flat adds apply post-quality, uncapped, and can introduce a new stat", () => {
+  it("flat adds at Common are uncapped and can introduce a new stat", () => {
     const t = withT({});
     const o = { ...commonOpts, enchanted: false };
     // L0: 1.2·100 = 120
@@ -922,5 +922,32 @@ describe("EXPERIMENTAL transcendence (unverified estimate)", () => {
     // L0: 5·100 = 500; L1: ×(1 + 10·0.03) = ×1.3 → 650
     expect(computePower(t, { ...o, transcendenceLevel: 0 })).toBe(500);
     expect(computePower(t, { ...o, transcendenceLevel: 1 })).toBe(650);
+  });
+
+  // Quality scaling follows the 26.8.0 / 26.9.0 release notes ("stats obtained
+  // through Transcendence" now affected by item quality); still no in-game reading.
+  it("flat adds are quality-scaled like base stats", () => {
+    const t = withT({});
+    const o = { ...commonOpts, quality: "Superior" as const, enchanted: false };
+    // L0: def 100·1.25 = 125 → 1.2·125 = 150
+    expect(computePower(t, { ...o, transcendenceLevel: 0 })).toBe(150);
+    // L1: def (100+50)·1.25 = 187.5 → 188 → 1.2·188 = 225.6 → 226
+    //     (an unscaled +50 would give 175 → 210)
+    expect(computePower(t, { ...o, transcendenceLevel: 1 })).toBe(226);
+    // L2: + hp 10·1.25 = 12.5 → 13 → 225.6 + 5·13 = 290.6 → 291
+    expect(computePower(t, { ...o, transcendenceLevel: 2 })).toBe(291);
+  });
+
+  it("CRIT/EVA transcendence adds are quality-scaled like the item's own", () => {
+    const t = bp({
+      hp: 100,
+      transcendence: [
+        { slot: 1, seals: 5, kind: "stat", stat: "eva", amount: 0.03, raw: "EVA +3%" },
+      ],
+    });
+    const o = { ...commonOpts, quality: "Superior" as const, enchanted: false };
+    // hp 125 → 625; eva 0.03·1.25 = 0.0375 → ×1.375 = 859.375 → 859
+    //   (an unscaled 3% would give ×1.3 = 812.5 → 813)
+    expect(computePower(t, { ...o, transcendenceLevel: 1 })).toBe(859);
   });
 });

@@ -11,6 +11,7 @@ The Transcendence upgrade path is parsed into the data and applied by an **exper
 Calibration is **event-gated**: effective/enchanted AP is only visible in-game during an **active Dragon Invasion event**, which runs roughly **once per month**, so it can't be taken on demand.
 As of 2026-07-29 the next event is ~1 day out and **no calibration is possible today**.
 When an event is live: transcend one level (Chapter Cauchemar slot 1 is the safe pick — it's the Accessories leader, so it banks its full gain regardless of the open questions), read the **Common** AP immediately before and after with the same enchants, and post both numbers.
+Since the 26.8.0 and 26.9.0 release notes, the estimate scales flat transcendence adds by quality (same as at Common, different above it); confirming that needs a **Superior** reading — Chapter Cauchemar is again the pick, see "Quality-scaling reading" in the plan. The next Dragon Invasion starts 2027-01-16.
 That converts the estimate into a verified model and unblocks the recommender. The open questions are enumerated in `docs/PLAN-transcendence.md` (Phase 2).
 
 ## Verified data points (model matches in-game)

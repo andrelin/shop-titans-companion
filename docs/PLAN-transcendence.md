@@ -62,7 +62,12 @@ Every number below must come from an in-game reading before Phase 3 writes model
 ### Open questions (each maps to a reading)
 
 1. **Do flat adds scale with quality?** Is `ATK +2` a flat +2 at every quality, or +2×(quality multiplier)?
-   → Read the same transcended item at Common and at a higher quality.
+   **Answered by the release notes, not yet by a reading: they scale.** Version 26.8.0
+   ([release notes](https://playshoptitans.com/news/version-26-8-0-release-notes)) lists "Fixed stats obtained through
+   Transcendence not being affected by item quality", and 26.9.0
+   ([release notes](https://playshoptitans.com/news/version-26-9-0-release-notes)) fixes "quality multipliers did not properly
+   apply to all applicable stats for transcended items". The experimental model now scales them (see Phase 3).
+   → Still confirm with the Superior reading under "Quality-scaling reading" below; Common (q = 1) cannot tell the two apart.
 2. **Do flat adds create stats the item lacks?** Does Ghostbusters Suit's `HP +69` actually give it 69 hp (contributing `5×69` to AP)?
    And can that added stat then be enchanted / capped?
    → Read Ghostbusters Suit unenchanted at the level that includes the HP slot.
@@ -76,6 +81,45 @@ Every number below must come from an in-game reading before Phase 3 writes model
    Starforged `+25%` and the transcendence `+10% Base` scale them. The alternative is that flat adds are added truly flat,
    *after* the multipliers. → Read a Starforged item's AP with a flat-add transcendence slot unlocked, and compare against both
    orderings.
+
+7. **Does Tomb-Bound Spirit's always-on skill affect airship power?** Version 26.7.0 added Tomb-Bound Spirit (T16 spirit,
+   atk 200 / def 133 / hp 40 in `data/enchantments.json`) with an always-on "Tomb-Born Malevolence" effect: +20% equipment
+   stats, +50% on Tomb-affinity items. Unknown whether that multiplier reaches airship power the way a Starforged `+25%` does,
+   or stays a quest-only effect like the artifact stat skills (which do *not* affect AP). The model also cannot place it yet:
+   the player tier is capped at T14, and the item affinity "Tomb-Born Malevolence" resolves to family `Tomb-Born`, not the
+   enchant's `Tomb-Bound`.
+   → Reading: **Unearthed Blade** (Sword T16, atk 1460, sheet AP 1168, spirit affinity Tomb-Born Malevolence), **Common**,
+   **Tornado Element** (T14; the blade has no element affinity) + **Tomb-Bound Spirit**, no transcendence, no Starforged.
+   Hand-computed predictions (atk only; the blade has no def/hp, so those enchant stats add nothing):
+   | Hypothesis | atk | AP |
+   | --- | --- | --- |
+   | No AP effect, spirit counts as affinity-matched (300 atk) | 1460 + 164 + 300 = 1924 | **1539** |
+   | No AP effect, spirit not matched (200 atk) | 1824 | **1459** |
+   | +50% on the whole base + enchant stat | round(1924 × 1.5) = 2886 | **2309** |
+   | +50% on base only | 2190 + 464 = 2654 | **2123** |
+   | +20% on the whole stat (if the Tomb +50% doesn't trigger) | round(1924 × 1.2) = 2309 | **1847** |
+   | +20% on base only | 1752 + 464 = 2216 | **1773** |
+8. **Does Mana Shield affect airship power?** Version 26.8.0 added the Mana Shield stat. The synced data drops it as a base
+   stat, and the `Mana Shield +N` transcendence slot parses to `kind: "other"` (no AP). But the sheet's own Airship Power column
+   suggests it counts: exactly the 23 items with a Mana Shield slot are the only ones whose sheet AP differs from the formula on
+   their parsed stats (e.g. Crystalline Aegis 978 vs 906; Grim & Grin 1127 vs 1064; masks such as Visage Unto Infinity show
+   684 with atk/def/hp all 0). That is a data gap in the sync (the Mana Shield base stat isn't parsed), to fix at the source.
+   → Reading: **Crystalline Aegis** (Shield T16, def 755), **Common**, **no element enchant, no spirit enchant**, no
+   transcendence: the model predicts **906** (Mana Shield ignored); the sheet lists **978** (Mana Shield counted).
+
+### Quality-scaling reading (confirms question 1)
+
+**Next Dragon Invasion starts 2027-01-16** — the first chance to take any of these readings.
+**Chapter Cauchemar** (owned), **Superior**, **Oblivion Element** (T14, matches its Dark affinity) + **Behemoth Spirit** (T14;
+it has no spirit affinity), no Starforged. Read AP before and after unlocking transcendence slot 1 (`ATK +219`, 130 seals):
+
+| | Before (L0) | After (L1) |
+| --- | --- | --- |
+| Model, flat adds quality-scaled (current) | 3502 | **3721** (atk 3147.5 + 273.75 → 3421) |
+| Old model, flat adds unscaled | 3502 | **3678** (atk 3147.5 + 219 → 3367) |
+
+The L0 value is the verified non-transcendence path, so it also checks the setup. At Common the two agree (2932 → 3107), which is
+why this reading must be Superior; Flawless works too (4071 → 4334 scaled vs 4246 unscaled).
 
 ### Current player state (2026-07-29)
 
@@ -117,9 +161,16 @@ where the flat add creates a *new* stat (e.g. Ghostbusters Suit `HP +69` on def-
 pinned test is untouched):
 
 - `PowerOptions.transcendenceLevel?: number` (0–3; default 0). `activeTranscendence(b, level)` returns the first-N slots.
-- `computePower` applies, when level > 0: flat `stat` adds **post-quality and uncapped** (can introduce a stat the item lacks);
-  `CRIT/EVA` adds as additive decimals on the multiplier; the `pctBase` slot as its own round-half-up step **after** the
+- `computePower` applies, when level > 0: flat `stat` adds **quality-scaled and uncapped** (can introduce a stat the item lacks);
+  `CRIT/EVA` adds as additive decimals on the multiplier, quality-scaled the same way; the `pctBase` slot as its own round-half-up step **after** the
   Starforged boost. Each choice is commented as a **guess**, not a citation.
+- **Why the flat adds are multiplied by q where they are (2026-12-30).** Quality is a linear post-multiplier on base AP: every base
+  stat enters as `stat · q` before the enchant adds, which stay flat. The release notes say transcendence stats are now affected
+  by quality, so the model treats a flat add as part of the base stat: `(base + add) · q`, i.e. `add · q` joins the stat at the
+  same point as `base · q`, before the enchant adds, the stat rounding and the `%` boosts. Enchant adds stay unscaled, and the
+  enchant cap still uses `base · q` only (question 4). CRIT/EVA adds follow the item's own crit/eva, which the model already
+  multiplies by q (itself unverified above Common). Before this change the adds joined after quality, unscaled. At Common (q = 1)
+  nothing changes, so every Common estimate above stands. Still unverified; the amber flag stays until the reading above lands.
 - Guarded by tests in `enchant.test.ts` ("EXPERIMENTAL transcendence"): level-0 no-op, flat-add / new-stat / rounding, and
   crit-eva behaviour — locking the estimate's behaviour without claiming it is calibrated.
 

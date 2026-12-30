@@ -486,12 +486,16 @@ export function computePower(b: Blueprint, opts: PowerOptions): number {
 
   // EXPERIMENTAL transcendence (opts.transcendenceLevel; default 0 = no-op).
   // UNVERIFIED assumptions — see docs/PLAN-transcendence.md:
-  //   • Flat stat adds (ATK/DEF/HP +N) are treated as base-stat increases: added
-  //     post-quality and UNCAPPED (and may introduce a stat the item lacks — real
-  //     per the sheet, e.g. Ghostbusters Suit HP +69 on a def-only item). They are
-  //     folded into the stat *before* the % boosts, so both the Starforged boost
-  //     and the transcendence "+X% Base" multiplier scale them.
-  //   • CRIT/EVA +N% are additive on the crit/eva decimals.
+  //   • Flat stat adds (ATK/DEF/HP +N) are treated as base-stat increases, so
+  //     they are scaled by quality like the base stat ((base + N) · q). The
+  //     26.8.0 / 26.9.0 release notes say transcendence stats were fixed to be
+  //     affected by item quality; no in-game reading confirms it yet. They stay
+  //     UNCAPPED (and may introduce a stat the item lacks — real per the sheet,
+  //     e.g. Ghostbusters Suit HP +69 on a def-only item), and are folded into
+  //     the stat *before* the % boosts, so both the Starforged boost and the
+  //     transcendence "+X% Base" multiplier scale them.
+  //   • CRIT/EVA +N% are additive on the crit/eva decimals, quality-scaled the
+  //     same way as the item's own crit/eva below.
   //   • "+X% Base ATK, DEF and HP" is its own round-half-up step, stacking after
   //     the Starforged boost.
   // Open calibration question: whether flat adds should really be scaled by the %
@@ -502,11 +506,12 @@ export function computePower(b: Blueprint, opts: PowerOptions): number {
   let transcEva = 0;
   for (const u of activeTranscendence(b, opts.transcendenceLevel ?? 0)) {
     if (u.kind === "stat") {
-      if (u.stat === "atk") rawAtk += u.amount;
-      else if (u.stat === "def") rawDef += u.amount;
-      else if (u.stat === "hp") rawHp += u.amount;
-      else if (u.stat === "crit") transcCrit += u.amount;
-      else if (u.stat === "eva") transcEva += u.amount;
+      const scaled = u.amount * q;
+      if (u.stat === "atk") rawAtk += scaled;
+      else if (u.stat === "def") rawDef += scaled;
+      else if (u.stat === "hp") rawHp += scaled;
+      else if (u.stat === "crit") transcCrit += scaled;
+      else if (u.stat === "eva") transcEva += scaled;
     } else if (u.kind === "pctBase") {
       transcPct += u.pct;
     }
@@ -550,7 +555,8 @@ export function computePower(b: Blueprint, opts: PowerOptions): number {
   // reading yet that nails the right scaling, so leave the q multiplier in
   // place — Sia at Common (q=1) and Slathered at Common (q=1) both work
   // unchanged; Superior+ eva items are untested. Experimental transcendence
-  // CRIT/EVA adds are additive decimals on top (0 unless opted in).
+  // CRIT/EVA adds (already quality-scaled above) are additive decimals on top
+  // (0 unless opted in).
   const crit = b.crit * q + transcCrit;
   const eva = b.eva * q + transcEva;
 
