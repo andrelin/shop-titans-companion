@@ -25,7 +25,7 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
    only possible while a Dragon Invasion event runs.
    Transcend **Chapter Cauchemar slot 1** (`ATK +219`, 130 seals) and report its **Common** AP just before and just after, same enchants.
    The model predicts 2932 → 3107.
-2. **Fan Kit permission** (see Parked): the owner wants the icons; ask Kabam whether this free fan tool may use the Fan Kit art.
+2. **Fan Kit permission** (see Parked): send Kabam the permission request for the Fan Kit icons.
    The `fankit-icons` branch isn't on GitHub (checked 2026-12-30); if it matters, push it from the machine that has it.
 
 ## Ready to build, in priority order
@@ -39,9 +39,13 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
 
 ## Parked
 
-- **Fan Kit icons:** a game-icon layer (item, affinity, type and chest art) was built on a `fankit-icons` branch but not shipped (2026-07-31).
-  Kabam's ToS reserves rights and the Fan Kit README asks for permission before redistributing assets.
-  So `main` stays text-only, sourced from the official public spreadsheet, until Kabam says yes.
+- **Fan Kit icons:** the old `fankit-icons` branch is lost (it only existed on a wiped machine); the owner wants icons back.
+  The Fan Kit README (kit linked from the playshoptitans.com footer, updated 2026-11-06) allows Shop Titans fan projects,
+  but forbids redistributing assets or monetizing without Kabam's direct permission, so ask first.
+  Route: a community manager on the official Discord, an in-game support ticket, or the Kabam Creator Program form.
+  Rebuild once allowed: kit item files are named by internal ID (`t16sword.png` = Plutonium Blade), and Kabam's Blueprint
+  Browser pages on playshoptitans.com map ID to English name, so a sync step can build the lookup from first-party data.
+  Commit only the icons the app shows, as small WebP, with a footer credit "Shop Titans art © Kabam, not affiliated".
 - **Path-based URLs:** tools use hash routes (`#/dragon`, `#/values`); `/dragon-invasion/` is a static redirect page in `public/`.
   Real paths per tool would need a router plus GitHub Pages' `404.html` fallback.
 - **Other tools:** the menu in `docs/future-tools.md`; pick the next one once Item Value is live and in use.
