@@ -3,11 +3,13 @@ import { loadCommittedData } from "./data/load";
 import { checkLiveVersion } from "./data/freshness";
 import type { GameData } from "./data/types";
 import { DragonInvasion } from "./tools/DragonInvasion/DragonInvasion";
+import { ItemValues } from "./tools/ItemValues/ItemValues";
 
-type ToolKey = "dragon";
+type ToolKey = "dragon" | "values";
 
 const TOOLS: { key: ToolKey; label: string }[] = [
   { key: "dragon", label: "Dragon Invasion" },
+  { key: "values", label: "Item values" },
 ];
 
 export function App() {
@@ -72,6 +74,7 @@ export function App() {
           </div>
         ) : null}
         {tool === "dragon" && <DragonInvasion data={data} />}
+        {tool === "values" && <ItemValues data={data} />}
       </main>
 
       <footer>

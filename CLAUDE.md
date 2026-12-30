@@ -17,7 +17,7 @@ Run a single test by name: `npx vitest run -t "<test name substring>"`. The only
 
 ## Architecture
 
-A Vite + React + TypeScript single-page app deployed to GitHub Pages, structured as a collection of independent "tools" sharing one game-data layer. Only one tool exists so far (Dragon Invasion item-power ranker); the layout anticipates more.
+A Vite + React + TypeScript single-page app deployed to GitHub Pages, structured as a collection of independent "tools" sharing one game-data layer. Two tools exist so far: the Dragon Invasion item-power ranker and Item values (gold value and gold per hour); the layout anticipates more.
 
 **Data pipeline (build-time, not runtime).** `scripts/sync-data.ts` downloads tabs from the official Shop Titans Google Sheet (maintained by Kabam, short link `playshoptitans.com/spreadsheet`) as CSV, parses them by fixed column index, and writes typed JSON to `data/` — which is committed to git. The app loads that committed JSON via a static import (`src/data/load.ts`), so there is no runtime fetch of game data. A scheduled GitHub Action (`.github/workflows/sync-data.yml`, daily 06:00 UTC) re-runs the sync and commits any diff. A separate Action (`pages.yml`) builds and deploys on push to `main`.
 

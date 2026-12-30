@@ -108,11 +108,15 @@ select {
 .layout {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  /* minmax(0, …) so a wide table scrolls inside its .table-wrap on phones
+     instead of stretching the whole page past the viewport. */
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100%;
 }
 
 .top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 20px;
   padding: 16px 24px;
@@ -281,6 +285,7 @@ footer {
 
 .quality-picker {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 14px;
   align-items: center;
   background: var(--panel-2);
@@ -533,6 +538,35 @@ td.num.enchanted {
 }
 .experimental-banner strong {
   color: #fbbf24;
+}
+
+/* Experimental controls row without a feature identity colour (e.g. the Item
+   values "include value upgrades" toggle): the amber dashed frame alone. */
+.experimental-row {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.05);
+}
+
+/* Item values: one wide table; let columns size to content and scroll
+   sideways on phones instead of squeezing nine columns into 375 px. */
+.iv-table-wrap table {
+  table-layout: auto;
+  min-width: 820px;
+}
+.iv-table-wrap table td {
+  white-space: nowrap;
+}
+.iv-table-wrap table td.item-name {
+  white-space: normal;
+  min-width: 160px;
+}
+.iv-more {
+  margin: 14px 0;
+  display: flex;
+  gap: 8px;
 }
 
 /* Transcendence identity: a blue four-pointed "Transcendence Seal" mark (✦) in

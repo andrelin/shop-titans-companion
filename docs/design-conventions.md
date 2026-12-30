@@ -41,6 +41,8 @@ Anything **not calibrated against in-game readings** (today: the transcendence p
 - Two signals shown together: the blue `✦` says *"this is Transcendence"*; the amber `🧪`/dashed says *"the numbers are
   estimates"*. Don't collapse them into one.
 - Experimental controls get their **own row/section**, visually divided from the verified controls.
+- An experimental row with no feature identity colour (the Item values "include value upgrades" toggle) uses `.experimental-row`:
+  the dashed amber frame on its own, plus the `🧪` and "(experimental)" flag.
 
 ## Acquisition badges (not-freely-craftable items)
 
