@@ -9,7 +9,7 @@ export interface AuthProviderInfo {
 
 export const AUTH_PROVIDERS: AuthProviderInfo[] = [
   { id: "google.com", label: "Google", enabled: true },
-  { id: "apple.com", label: "Apple", enabled: false },
+  { id: "apple.com", label: "Apple", enabled: true },
   { id: "microsoft.com", label: "Microsoft", enabled: false },
   { id: "facebook.com", label: "Facebook", enabled: false },
 ];

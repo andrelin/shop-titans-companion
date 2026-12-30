@@ -21,12 +21,12 @@ Apple" is viable at no extra cost — it just needs a Service ID + key configure
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 0. Setup | Firebase project, providers, web app, Firestore, rules, account linking, authorized domains | ✅ DONE for Google; 🚧 Apple in progress; Microsoft and Meta later |
+| 0. Setup | Firebase project, providers, web app, Firestore, rules, account linking, authorized domains | ✅ DONE for Google and Apple; Microsoft and Meta later |
 | 1. Firebase init + auth | SDK, config module, lazy auth, sign-in/out + link UI | ✅ DONE — `src/data/cloud.ts`, `src/data/account.ts`, `src/components/AccountMenu.tsx` |
 | 2. Settings store | One shared store; localStorage always, Firestore while signed in | ✅ DONE — `src/data/settingsStore.ts`, `useSettings` |
 | 3. Wire existing state | Route `sf-unlocked` + `transcendence-levels` through the synced store | ✅ DONE — legacy keys migrated into `st-settings` |
 | 4. Rules + tests | Firestore security rules; unit tests for the merge/serialize logic | ✅ DONE — `firestore.rules`, `settings.test.ts`, `settingsStore.test.ts` |
-| 5. More providers | Turn Apple on, then Microsoft and Meta | ⏳ Flip `enabled` in `src/data/authProviders.ts` once each is enabled in the Firebase console |
+| 5. More providers | Apple, then Microsoft and Meta | ✅ Apple live; ⏳ Microsoft and Meta: flip `enabled` in `src/data/authProviders.ts` once each is enabled in the Firebase console |
 
 ## Data model
 
@@ -87,7 +87,7 @@ ones. Firebase creates a distinct `uid` per provider by default, so this needs h
 
 - Firebase project `shop-titans-companion` (Spark plan), Firestore in `eur3`, rules as above (copy in `firestore.rules`).
 - Web config committed as `src/firebase-config.ts` (public by design); provider secrets stay in the Firebase console.
-- Authentication: Google enabled; Apple being configured (Services ID + key in the Apple Developer account).
+- Authentication: Google and Apple enabled (Apple via Services ID `no.lindjo.stc.web` and a key in the Apple Developer account).
 - *User account linking* → "Link accounts that use the same email address" is on.
 - Authorized domains: `localhost`, `andrelin.github.io`; add `stc.lindjo.no` when the custom domain goes live (`docs/PLAN-hosting.md`).
 - Turning a provider on: enable it in the Firebase console, then set `enabled: true` in `src/data/authProviders.ts`.
