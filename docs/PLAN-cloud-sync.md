@@ -29,7 +29,7 @@ Apple" is viable at no extra cost — it just needs a Service ID + key configure
 | 5. More providers | Apple, then Microsoft and Meta | ✅ Apple live; ⏳ Microsoft and Meta: flip `enabled` in `src/data/authProviders.ts` once each is enabled in the Firebase console |
 
 Verified by hand: Google and Apple sign-in work on iPhone (2026-12-30), and sign-in works on the Mac.
-Cross-device sync is still to be checked by hand.
+Cross-device sync verified by hand the same day: a Starforged mark set on the Mac showed up on the iPhone.
 
 ## Data model
 

@@ -22,7 +22,7 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
 
 - **Item Value tool:** every craftable item, sortable by gold value (`docs/PLAN-item-value.md`).
 - **Account sign-in for cross-device sync:** live with Google and Apple; Microsoft and Meta later (`docs/PLAN-cloud-sync.md`).
-  Google and Apple sign-in verified on iPhone 2026-12-30 and sign-in works on the Mac; cross-device sync is still to be checked by hand.
+  Google and Apple sign-in verified on iPhone 2026-12-30 and sign-in works on the Mac; cross-device sync verified the same day (a Starforged mark set on the Mac showed up on the iPhone).
 
 ## Waiting on the owner
 
