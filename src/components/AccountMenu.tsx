@@ -3,6 +3,7 @@ import {
   clearAccountError,
   getAccount,
   linkProvider,
+  prepareSignIn,
   resumeSession,
   signIn,
   signOut,
@@ -21,6 +22,10 @@ export function AccountMenu() {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => resumeSession(), []);
+
+  useEffect(() => {
+    if (open) prepareSignIn();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

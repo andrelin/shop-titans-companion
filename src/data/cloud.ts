@@ -1,5 +1,5 @@
 // Firebase Auth + Firestore sync. Loaded lazily (see ./account), so signed-out
-// visitors never download the SDK. One `users/{uid}` document holds the
+// visitors download the SDK only once they open the sign-in panel. One `users/{uid}` document holds the
 // settings; access rules are in firestore.rules.
 import { initializeApp } from "firebase/app";
 import {
@@ -18,6 +18,7 @@ import {
   linkWithRedirect,
   OAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -34,6 +35,7 @@ import {
 } from "firebase/firestore";
 import { firebaseConfig } from "../firebase-config";
 import { type AccountUser, setSessionMarker } from "./account";
+import type { AppleIdToken } from "./appleSignIn";
 import { providerLabel } from "./authProviders";
 import {
   reconcileOnSignIn,
@@ -151,6 +153,30 @@ export async function linkProvider(
     return toAccountUser(linked);
   } catch (e) {
     if (popupUnavailable(e)) return await redirect(() => linkWithRedirect(user, provider));
+    throwDescribed(e);
+  }
+}
+
+function appleCredential({ idToken, rawNonce }: AppleIdToken): AuthCredential {
+  return new OAuthProvider("apple.com").credential({ idToken, rawNonce });
+}
+
+export async function signInWithApple(token: AppleIdToken) {
+  try {
+    await signInWithCredential(auth, appleCredential(token));
+  } catch (e) {
+    rememberPendingLink(e);
+    throwDescribed(e);
+  }
+}
+
+export async function linkWithApple(token: AppleIdToken): Promise<AccountUser> {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in first.");
+  try {
+    const { user: linked } = await linkWithCredential(user, appleCredential(token));
+    return toAccountUser(linked);
+  } catch (e) {
     throwDescribed(e);
   }
 }

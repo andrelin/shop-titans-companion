@@ -91,17 +91,24 @@ ones. Firebase creates a distinct `uid` per provider by default, so this needs h
 - Web config committed as `src/firebase-config.ts` (public by design); provider secrets stay in the Firebase console.
 - Authentication: Google and Apple enabled (Apple via Services ID `no.lindjo.stc.web` and a key in the Apple Developer account).
 - *User account linking* → "Link accounts that use the same email address" is on.
-- Authorized domains: `localhost`, `andrelin.github.io`; add `stc.lindjo.no` when the custom domain goes live (`docs/PLAN-hosting.md`).
+- Authorized domains: `localhost`, `andrelin.github.io`, `stc.lindjo.no`.
+- Redirect URI `https://stc.lindjo.no/__/auth/handler` is registered on the Google web OAuth client and, with domain `stc.lindjo.no`, on the Apple Services ID, beside the firebaseapp.com ones.
 - Turning a provider on: enable it in the Firebase console, then set `enabled: true` in `src/data/authProviders.ts`.
   Meta also needs a public privacy-policy page and data-deletion instructions before its app can go live.
 
 ## How it is built
 
 - `src/data/account.ts` holds the account state for the header without importing Firebase.
-  It loads `src/data/cloud.ts` (a separate chunk) on the first sign-in click,
+  It loads `src/data/cloud.ts` (a separate chunk) when the sign-in panel opens,
   or at startup only when the `st-cloud-session` marker says this browser had a session.
 - `cloud.ts` signs in with `signInWithPopup`, falling back to `signInWithRedirect` where popups are blocked
   and using redirect directly in iOS home-screen web apps.
+- The live site's `authDomain` is `stc.lindjo.no`, serving Firebase's sign-in helper from `public/__/auth/` (Firebase's redirect best practices, option 4).
+  With the firebaseapp.com default, iOS browsers and Safari partition storage, so a redirect came back signed out.
+  Refresh those files with `scripts/sync-auth-helpers.sh`; the dev server keeps the firebaseapp.com domain.
+- Option 4 can't do Apple: Apple posts its answer to the helper, and GitHub Pages can't take a POST.
+  On the live site Apple goes through Apple's own script in a popup (`src/data/appleSignIn.ts`), and its ID token and nonce go to `signInWithCredential`.
+  The popup must open inside the tap, so the script and a nonce are prepared when the panel opens.
   Explicit linking: `linkWithPopup` from the menu's *Link <provider>*,
   and a pending credential from `auth/account-exists-with-different-credential` is linked after the next sign-in
   (kept in memory, so it is lost across a redirect).
@@ -114,6 +121,6 @@ ones. Firebase creates a distinct `uid` per provider by default, so this needs h
 ## Notes / trade-offs
 
 - Adds the Firebase SDK (about 173 kB gzipped for Auth + Firestore), the app's first runtime dependency.
-  It is a lazy chunk: signed-out visitors don't download it, and the initial bundle grew by about 2.6 kB gzipped.
+  It is a lazy chunk: signed-out visitors download it only once they open the sign-in panel, and the initial bundle grew by about 2.6 kB gzipped.
 - Offline: Firestore's local cache keeps it working offline while signed in; our localStorage mirror is the extra safety net.
 - This is independent of the Dragon Invasion event, so no event-timing pressure.

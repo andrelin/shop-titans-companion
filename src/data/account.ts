@@ -1,7 +1,8 @@
 // Account state for the header menu, without importing Firebase: the SDK is a
-// separate chunk (./cloud) loaded on the first sign-in click, or at startup
-// only when this browser had a session last time.
-import type { AuthProviderInfo } from "./authProviders";
+// separate chunk (./cloud) loaded when the sign-in panel first opens, or at
+// startup only when this browser had a session last time.
+import { prepareAppleSignIn, startAppleSignIn, usesAppleScript } from "./appleSignIn";
+import { type AuthProviderInfo, ENABLED_PROVIDERS } from "./authProviders";
 
 export interface AccountUser {
   uid: string;
@@ -104,13 +105,27 @@ export function resumeSession() {
   if (hasMarker()) void run(async () => {});
 }
 
+// Called when the sign-in panel opens, so the click can open its popup at
+// once: iOS blocks one opened after a wait.
+export function prepareSignIn() {
+  if (ENABLED_PROVIDERS.some((p) => usesAppleScript(p.id))) prepareAppleSignIn();
+  void loadCloud().catch(() => undefined);
+}
+
 export function signIn(provider: AuthProviderInfo) {
+  if (usesAppleScript(provider.id)) {
+    const token = startAppleSignIn();
+    return run(async (m) => m.signInWithApple(await token));
+  }
   return run((m) => m.signIn(provider.id));
 }
 
 export function linkProvider(provider: AuthProviderInfo) {
+  const appleToken = usesAppleScript(provider.id) ? startAppleSignIn() : null;
   return run(async (m) => {
-    const user = await m.linkProvider(provider.id);
+    const user = appleToken
+      ? await m.linkWithApple(await appleToken)
+      : await m.linkProvider(provider.id);
     if (user) set({ user });
   });
 }
