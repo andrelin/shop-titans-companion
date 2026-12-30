@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { markSeen, recordOwned } from "../data/owned";
 import { clampLevel } from "../data/settings";
 import {
   getSettings,
@@ -40,7 +41,34 @@ export function useSettings() {
     });
   }, []);
 
+  const owned = useMemo(() => new Set(settings.owned), [settings.owned]);
+
+  // `allNames` is every blueprint in the current data: the baseline for
+  // "new since you last updated" on the player's first recorded change.
+  const setOwned = useCallback(
+    (names: Iterable<string>, on: boolean, allNames: Iterable<string>) => {
+      updateSettings((prev) => ({ ...prev, ...recordOwned(prev, names, on, allNames) }));
+    },
+    [],
+  );
+
+  const dismissNew = useCallback((names: Iterable<string>) => {
+    updateSettings((prev) => ({ ...prev, ...markSeen(prev, names) }));
+  }, []);
+
+  const setOwnedOnly = useCallback((ownedOnly: boolean) => {
+    updateSettings((prev) =>
+      prev.ownedOnly === ownedOnly ? prev : { ...prev, ownedOnly },
+    );
+  }, []);
+
   return {
+    owned,
+    seen: settings.seen,
+    ownedOnly: settings.ownedOnly,
+    setOwned,
+    dismissNew,
+    setOwnedOnly,
     starforged,
     toggleStarforged,
     transcendenceLevels: settings.transcendenceLevels,

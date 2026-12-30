@@ -54,11 +54,20 @@ Anything **not calibrated against in-game readings** (today: the transcendence p
 
 Craftable items get no badge. Antique dates are UTC — parse with `Date.parse(\`${date} UTC\`)`, never local time.
 
+## Owned recipes
+
+`src/components/OwnedRecipes.tsx` and `src/data/owned.ts`.
+
+- The global switch sits in `.owned-bar` above every tool, so each tool reads the same `ownedOnly` mode; "Show all recipes" is the default.
+- While "Only recipes I have" is on, each tool shows a `.owned-note` line: "Showing N of M recipes: only the ones you own."
+- A blueprint added by a data sync since the player last updated their list carries a mint **New** chip (`.owned-new-chip`, `#86efac`), on the row and in the bar's notice.
+- Bulk marks store the explicit names they cover at that moment; never store a rule such as "up to T5", or blueprints added later would turn up as owned.
+
 ## Chip / accent palette (`src/index.css` `.bonus-*`)
 
 element affinity `#7aa9ff` (blue) · spirit `#c084fc` (purple) · built-in `--accent` (gold) · +Airship-Power `#fbbf24` (gold) ·
 premium `#f0abfc` (magenta) · in-Antiques `#d6b98c` (tan) · from-chest `#67e8f9` (cyan) · transcendence seal `#4a90e2` (blue) ·
-experimental `#fbbf24` (amber). Quality colours live in `src/data/types.ts` (`QUALITY_COLOR`).
+experimental `#fbbf24` (amber) · new since last update `#86efac` (mint). Quality colours live in `src/data/types.ts` (`QUALITY_COLOR`).
 
 ## Hard constraint: `<select>` options are text-only
 
@@ -68,6 +77,6 @@ why the transcendence marker is the `✦` glyph, not the game's rosette Seal art
 
 ## Per-user state / persistence
 
-Per-user selections (Starforged unlocks, transcendence levels, future prefs) go through `useSettings` /
+Per-user selections (Starforged unlocks, transcendence levels, owned recipes and the owned-only mode, future prefs) go through `useSettings` /
 `src/data/settings.ts` — one `st-settings` blob (migrated from the legacy `sf-unlocked` / `transcendence-levels` keys). New
 synced preferences should join that blob so they cloud-sync for free (signed in, `src/data/cloud.ts` mirrors it to Firestore).

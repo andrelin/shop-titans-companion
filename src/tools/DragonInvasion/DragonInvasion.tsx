@@ -18,6 +18,8 @@ import {
 } from "../../data/categories";
 import { acquisitionBadge } from "../../data/acquisition";
 import { useSettings } from "../../hooks/useSettings";
+import { OwnedNote } from "../../components/OwnedRecipes";
+import { countOwned, filterOwned } from "../../data/owned";
 
 // The highest enchant tier currently in the data. When the game adds a new
 // tier and we extend ENCHANT_TABLE, the dropdown picks it up automatically
@@ -88,6 +90,8 @@ export function DragonInvasion({ data }: { data: GameData }) {
     toggleStarforged,
     transcendenceLevels,
     setItemTranscendence,
+    owned,
+    ownedOnly,
   } = useSettings();
   // Highest enchant tier the player has unlocked. Defaults to the highest
   // tier in the data (so when the game adds a new tier and we extend
@@ -224,9 +228,8 @@ export function DragonInvasion({ data }: { data: GameData }) {
     const q = search.trim().toLowerCase();
     const visibleCats =
       categoryFilter === "All" ? CATEGORY_ORDER : [categoryFilter];
-    return visibleCats.map((cat) => ({
-      category: cat,
-      rows: ranked.get(cat)!.filter((r) => {
+    return visibleCats.map((cat) => {
+      const inScope = ranked.get(cat)!.filter((r) => {
         if (r.bp.tier > maxTier) return false;
         // Investment filter: narrow to items the player has personally marked
         // (★ Starforged and/or a ✦ transcendence level). Independent of the
@@ -242,9 +245,16 @@ export function DragonInvasion({ data }: { data: GameData }) {
             !r.bp.name.toLowerCase().includes(q) &&
             !r.bp.type.toLowerCase().includes(q));
 
-      }),
-    }));
+      });
+      return {
+        category: cat,
+        inScope,
+        rows: filterOwned(inScope, (r) => r.bp.name, owned, ownedOnly),
+      };
+    });
   }, [
+    owned,
+    ownedOnly,
     ranked,
     categoryFilter,
     maxTier,
@@ -522,6 +532,18 @@ export function DragonInvasion({ data }: { data: GameData }) {
       )}
 
       <ExplainPanel blueprints={data.blueprints} />
+
+      {ownedOnly && (
+        <OwnedNote
+          {...(() => {
+            const c = countOwned(
+              filteredByCategory.flatMap((c) => c.inScope.map((r) => r.bp.name)),
+              owned,
+            );
+            return { shown: c.owned, total: c.total };
+          })()}
+        />
+      )}
 
       {filteredByCategory.map(({ category, rows: catRows }) => {
         const visible = localSort(catRows).slice(0, topPerCategory);

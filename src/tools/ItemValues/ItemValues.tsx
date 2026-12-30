@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
+import { OwnedNote } from "../../components/OwnedRecipes";
 import { acquisitionBadge } from "../../data/acquisition";
+import { craftableUpToTier, filterOwned, newSinceUpdate } from "../../data/owned";
+import { useSettings } from "../../hooks/useSettings";
 import {
   QUALITY_COLOR,
   QUALITY_MULTIPLIER,
@@ -20,8 +23,20 @@ import {
 const PAGE_SIZE = 100;
 const gold = (n: number) => Math.round(n).toLocaleString("en-US");
 
-export function ItemValues({ data }: { data: GameData }) {
+export function ItemValues({
+  data,
+  reviewNew = false,
+  onStopReview = () => {},
+}: {
+  data: GameData;
+  // Show only blueprints added since the player last updated their owned list.
+  reviewNew?: boolean;
+  onStopReview?: () => void;
+}) {
   const { blueprints } = data;
+  const { owned, seen, ownedOnly, setOwned } = useSettings();
+  const allNames = useMemo(() => blueprints.map((b) => b.name), [blueprints]);
+  const fresh = useMemo(() => new Set(newSinceUpdate(allNames, seen)), [allNames, seen]);
   const types = useMemo(
     () => [...new Set(blueprints.map((b) => b.type))].sort(),
     [blueprints],
@@ -54,7 +69,7 @@ export function ItemValues({ data }: { data: GameData }) {
   const [craftableOnly, setCraftableOnly] = useState(false);
   const [shown, setShown] = useState(PAGE_SIZE);
 
-  const rows = useMemo(() => {
+  const { rows, inScope } = useMemo(() => {
     const all = buildRows(blueprints, quality, includeUpgrades);
     const filtered = filterRows(all, {
       search,
@@ -64,8 +79,15 @@ export function ItemValues({ data }: { data: GameData }) {
       maxTier,
       craftableOnly,
     });
-    return sortRows(filtered, sort.key, sort.dir);
+    const visible = reviewNew
+      ? filtered.filter((r) => fresh.has(r.bp.name))
+      : filterOwned(filtered, (r) => r.bp.name, owned, ownedOnly);
+    return { rows: sortRows(visible, sort.key, sort.dir), inScope: filtered.length };
   }, [
+    reviewNew,
+    fresh,
+    owned,
+    ownedOnly,
     blueprints,
     quality,
     includeUpgrades,
@@ -222,6 +244,14 @@ export function ItemValues({ data }: { data: GameData }) {
         </div>
       )}
 
+      <RecordOwned
+        blueprints={blueprints}
+        allNames={allNames}
+        tableNames={rows.map((r) => r.bp.name)}
+        types={types}
+        tiers={tiers}
+      />
+
       <ExplainValues />
 
       <div className="category-header">
@@ -230,11 +260,22 @@ export function ItemValues({ data }: { data: GameData }) {
           {rows.length} item{rows.length === 1 ? "" : "s"}
         </span>
       </div>
+      {reviewNew ? (
+        <p className="owned-note" role="status">
+          <span className="owned-new-chip">New</span> Showing the {rows.length} recipe
+          {rows.length === 1 ? "" : "s"} added since you last updated your list. Tick the
+          ones you have, or use the bulk actions above.{" "}
+          <button onClick={onStopReview}>Done reviewing</button>
+        </p>
+      ) : (
+        ownedOnly && <OwnedNote shown={rows.length} total={inScope} />
+      )}
       <div className="table-wrap iv-table-wrap">
         <table>
           <thead>
             <tr>
               <th className="col-center">#</th>
+              <th className="col-center" title="Recipes you own">Have</th>
               {header("name", "Item")}
               {header("type", "Type")}
               {header("tier", "Tier", "num")}
@@ -251,8 +292,24 @@ export function ItemValues({ data }: { data: GameData }) {
               return (
                 <tr key={r.bp.name}>
                   <td className="col-center">{i + 1}</td>
+                  <td className="col-center">
+                    <input
+                      type="checkbox"
+                      checked={owned.has(r.bp.name)}
+                      onChange={(e) => setOwned([r.bp.name], e.target.checked, allNames)}
+                      aria-label={`I have the ${r.bp.name} recipe`}
+                    />
+                  </td>
                   <td className="item-name">
                     <span className="item-name-text">{r.bp.name}</span>
+                    {fresh.has(r.bp.name) && (
+                      <span
+                        className="owned-new-chip"
+                        title="Added to the game data since you last updated your owned recipes"
+                      >
+                        New
+                      </span>
+                    )}
                     {acq && (
                       <span className="item-bonuses">
                         <span className={acq.cls} title={acq.title}>
@@ -287,6 +344,101 @@ export function ItemValues({ data }: { data: GameData }) {
         </p>
       )}
     </>
+  );
+}
+
+// Bulk ways to record owned recipes: ticking 1,600 rows one by one is unusable.
+// Each action stores the names it covers right now, never the rule itself, so
+// blueprints added in later syncs stay unmarked and show as new.
+function RecordOwned({
+  blueprints,
+  allNames,
+  tableNames,
+  types,
+  tiers,
+}: {
+  blueprints: GameData["blueprints"];
+  allNames: string[];
+  tableNames: string[];
+  types: string[];
+  tiers: number[];
+}) {
+  const { owned, setOwned } = useSettings();
+  const [upToTier, setUpToTier] = useState(tiers[0] ?? 1);
+  const [tierType, setTierType] = useState("All");
+  const craftable = useMemo(
+    () => craftableUpToTier(blueprints, upToTier, tierType),
+    [blueprints, upToTier, tierType],
+  );
+  const n = tableNames.length;
+
+  return (
+    <details className="explain owned-tools">
+      <summary>Record the recipes you have</summary>
+      <div className="explain-body">
+        <p>
+          Tick <strong>Have</strong> on a row, or mark many at once. Bulk actions mark the
+          recipes that exist today; recipes added to the game later stay unmarked and show
+          as <span className="owned-new-chip">New</span> so you can review them.
+        </p>
+        <div className="controls-row">
+          <button disabled={n === 0} onClick={() => setOwned(tableNames, true, allNames)}>
+            Mark the {n} in the table
+          </button>
+          <button disabled={n === 0} onClick={() => setOwned(tableNames, false, allNames)}>
+            Unmark the {n} in the table
+          </button>
+        </div>
+        <div className="controls-row">
+          <label className="toggle">
+            Every freely craftable
+            <select
+              value={tierType}
+              onChange={(e) => setTierType(e.target.value)}
+              aria-label="Item type to mark"
+            >
+              <option value="All">recipe</option>
+              {types.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            up to
+            <select
+              value={upToTier}
+              onChange={(e) => setUpToTier(Number(e.target.value))}
+              aria-label="Highest tier to mark"
+            >
+              {tiers.map((t) => (
+                <option key={t} value={t}>
+                  T{t}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            disabled={craftable.length === 0}
+            onClick={() => setOwned(craftable, true, allNames)}
+            title="Freely craftable means unlocked by research and worker levels, not a pack, chest or the Antiques store."
+          >
+            Mark {craftable.length}
+          </button>
+        </div>
+        <div className="controls-row">
+          <button
+            disabled={owned.size === 0}
+            onClick={() => {
+              if (window.confirm(`Unmark all ${owned.size} owned recipes?`)) {
+                setOwned([...owned], false, allNames);
+              }
+            }}
+          >
+            Clear all {owned.size} owned
+          </button>
+        </div>
+      </div>
+    </details>
   );
 }
 

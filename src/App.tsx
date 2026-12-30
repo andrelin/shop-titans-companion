@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadCommittedData } from "./data/load";
 import { checkLiveVersion } from "./data/freshness";
 import { AccountMenu } from "./components/AccountMenu";
+import { OwnedModeBar } from "./components/OwnedRecipes";
 import type { GameData } from "./data/types";
 import { DragonInvasion } from "./tools/DragonInvasion/DragonInvasion";
 import { ItemValues } from "./tools/ItemValues/ItemValues";
@@ -17,6 +18,8 @@ export function App() {
   const data = useMemo<GameData>(() => loadCommittedData(), []);
   const [tool, setTool] = useState<ToolKey>("dragon");
   const [liveVersion, setLiveVersion] = useState<string | null>(null);
+  const [reviewNew, setReviewNew] = useState(false);
+  const allNames = useMemo(() => data.blueprints.map((b) => b.name), [data]);
 
   // Reflect tool in the URL hash so links are shareable.
   useEffect(() => {
@@ -75,8 +78,21 @@ export function App() {
             . The scheduled sync will refresh within ~24h.
           </div>
         ) : null}
+        <OwnedModeBar
+          allNames={allNames}
+          onReviewNew={() => {
+            selectTool("values");
+            setReviewNew(true);
+          }}
+        />
         {tool === "dragon" && <DragonInvasion data={data} />}
-        {tool === "values" && <ItemValues data={data} />}
+        {tool === "values" && (
+          <ItemValues
+            data={data}
+            reviewNew={reviewNew}
+            onStopReview={() => setReviewNew(false)}
+          />
+        )}
       </main>
 
       <footer>
@@ -168,8 +184,8 @@ export function App() {
               .
             </p>
             <p>
-              <strong>Signing in (optional).</strong> Signing in syncs your selections — Starforged unlocks and transcendence
-              levels — across your devices. They are stored in Google Firebase
+              <strong>Signing in (optional).</strong> Signing in syncs your selections — Starforged unlocks, transcendence
+              levels and the recipes you mark as owned — across your devices. They are stored in Google Firebase
               (Firestore, EU region) in one record keyed by your Firebase user
               ID, readable only by you; Firebase Authentication keeps your
               name, email and profile picture to identify your account. Nothing

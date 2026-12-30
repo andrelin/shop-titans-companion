@@ -1065,3 +1065,46 @@ tr.starforged-row td:first-child::before {
     display: none;
   }
 }
+
+/* Owned recipes: the global show-all / owned-only switch, the "new since you
+   last updated" notice and the per-tool "Showing N of M" note. */
+.owned-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.owned-mode,
+.owned-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.owned-new-chip {
+  display: inline-block;
+  margin: 0 4px;
+  padding: 0 6px;
+  border: 1px solid #86efac;
+  border-radius: 999px;
+  color: #86efac;
+  font-size: 11px;
+  line-height: 16px;
+}
+.owned-note {
+  margin: 8px 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.owned-tools .controls-row {
+  margin-top: 8px;
+}
+.owned-tools .toggle {
+  flex-wrap: wrap;
+}

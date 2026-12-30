@@ -5,6 +5,7 @@ import {
   setCloudSink,
   updateSettings,
 } from "./settingsStore";
+import { EMPTY_SETTINGS } from "./settings";
 
 afterEach(() => setCloudSink(null));
 
@@ -21,16 +22,20 @@ describe("settingsStore", () => {
   it("applies a cloud change without echoing it back to the cloud", () => {
     const sink = vi.fn();
     setCloudSink(sink);
-    const remote = { starforged: ["Cloud Bow"], transcendenceLevels: { X: 2 } };
+    const remote = {
+      ...EMPTY_SETTINGS,
+      starforged: ["Cloud Bow"],
+      transcendenceLevels: { X: 2 },
+    };
     applyRemoteSettings(remote);
     expect(getSettings()).toEqual(remote);
     expect(sink).not.toHaveBeenCalled();
   });
 
   it("keeps the current object when the cloud sends the same selections reordered", () => {
-    applyRemoteSettings({ starforged: ["A", "B"], transcendenceLevels: {} });
+    applyRemoteSettings({ ...EMPTY_SETTINGS, starforged: ["A", "B"] });
     const before = getSettings();
-    applyRemoteSettings({ starforged: ["B", "A"], transcendenceLevels: {} });
+    applyRemoteSettings({ ...EMPTY_SETTINGS, starforged: ["B", "A"] });
     expect(getSettings()).toBe(before);
   });
 

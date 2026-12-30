@@ -1,5 +1,5 @@
-// Per-user selections that follow the player across devices — currently their
-// Starforged unlocks and per-item transcendence levels. Kept as one plain blob
+// Per-user selections that follow the player across devices — their Starforged
+// unlocks, per-item transcendence levels, owned recipes and the owned-only view. Kept as one plain blob
 // that maps 1:1 to the player's Firestore document; localStorage and Firestore
 // both round-trip this shape.
 //
@@ -9,11 +9,20 @@
 export interface SyncedSettings {
   starforged: string[]; // item names with Starforged unlocked
   transcendenceLevels: Record<string, number>; // item name → 1–3 (0/absent = none)
+  owned: string[]; // blueprint names the player has unlocked
+  // Blueprint names that existed (or the player reviewed) when they last
+  // updated `owned`; any blueprint outside it arrived in a later data sync and
+  // is shown as new. Empty = the player has never recorded recipes.
+  seen: string[];
+  ownedOnly: boolean; // true = every tool shows only owned recipes
 }
 
 export const EMPTY_SETTINGS: SyncedSettings = {
   starforged: [],
   transcendenceLevels: {},
+  owned: [],
+  seen: [],
+  ownedOnly: false,
 };
 
 // The number of transcendence slots an item can have. Levels are clamped to
@@ -61,11 +70,15 @@ export function loadSettings(
 // Coerce arbitrary parsed JSON (localStorage or a Firestore doc) into a valid,
 // deduped SyncedSettings — dropping junk, clamping levels to 1–3, and discarding
 // zero/absent levels. Never throws.
+function uniqueStrings(v: unknown): string[] {
+  return Array.isArray(v)
+    ? [...new Set(v.filter((x): x is string => typeof x === "string"))]
+    : [];
+}
+
 export function normalizeSettings(raw: unknown): SyncedSettings {
   const r = (raw ?? {}) as Partial<SyncedSettings>;
-  const starforged = Array.isArray(r.starforged)
-    ? [...new Set(r.starforged.filter((x): x is string => typeof x === "string"))]
-    : [];
+  const starforged = uniqueStrings(r.starforged);
   const transcendenceLevels: Record<string, number> = {};
   if (r.transcendenceLevels && typeof r.transcendenceLevels === "object") {
     for (const [name, v] of Object.entries(r.transcendenceLevels)) {
@@ -73,7 +86,13 @@ export function normalizeSettings(raw: unknown): SyncedSettings {
       if (n > 0) transcendenceLevels[name] = n;
     }
   }
-  return { starforged, transcendenceLevels };
+  return {
+    starforged,
+    transcendenceLevels,
+    owned: uniqueStrings(r.owned),
+    seen: uniqueStrings(r.seen),
+    ownedOnly: r.ownedOnly === true,
+  };
 }
 
 // Union two settings blobs — used for the first-sign-in migration (seed the
@@ -86,6 +105,9 @@ export function mergeSettings(
   return {
     starforged: [...new Set([...a.starforged, ...b.starforged])],
     transcendenceLevels: { ...a.transcendenceLevels, ...b.transcendenceLevels },
+    owned: [...new Set([...a.owned, ...b.owned])],
+    seen: [...new Set([...a.seen, ...b.seen])],
+    ownedOnly: b.ownedOnly,
   };
 }
 
@@ -102,16 +124,25 @@ export function toCloudDoc(s: SyncedSettings): CloudSettingsDoc {
   return {
     starforged: [...s.starforged],
     transcendenceLevels: { ...s.transcendenceLevels },
+    owned: [...s.owned],
+    seen: [...s.seen],
+    ownedOnly: s.ownedOnly,
     schemaVersion: CLOUD_SCHEMA_VERSION,
   };
 }
 
 // Order-insensitive equality, so an echo of our own write (or a reordered
 // array) is not treated as a change.
+function sameNames(a: string[], b: string[]): boolean {
+  const sa = new Set(a);
+  return sa.size === new Set(b).size && b.every((n) => sa.has(n));
+}
+
 export function sameSettings(a: SyncedSettings, b: SyncedSettings): boolean {
-  const sa = new Set(a.starforged);
-  if (sa.size !== new Set(b.starforged).size) return false;
-  if (!b.starforged.every((n) => sa.has(n))) return false;
+  if (!sameNames(a.starforged, b.starforged)) return false;
+  if (!sameNames(a.owned, b.owned)) return false;
+  if (!sameNames(a.seen, b.seen)) return false;
+  if (a.ownedOnly !== b.ownedOnly) return false;
   const ka = Object.keys(a.transcendenceLevels);
   if (ka.length !== Object.keys(b.transcendenceLevels).length) return false;
   return ka.every((k) => a.transcendenceLevels[k] === b.transcendenceLevels[k]);

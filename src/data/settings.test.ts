@@ -34,13 +34,29 @@ describe("normalizeSettings", () => {
   });
 });
 
+describe("normalizeSettings: owned recipes", () => {
+  it("dedupes owned and seen names and only accepts a literal true for ownedOnly", () => {
+    const s = normalizeSettings({
+      owned: ["A", "A", 1],
+      seen: ["A", "B", "B"],
+      ownedOnly: "yes",
+    });
+    expect(s.owned).toEqual(["A"]);
+    expect(s.seen).toEqual(["A", "B"]);
+    expect(s.ownedOnly).toBe(false);
+    expect(normalizeSettings({ ownedOnly: true }).ownedOnly).toBe(true);
+  });
+});
+
 describe("mergeSettings", () => {
   it("unions starforged and lets b win per-item transcendence", () => {
     const a: SyncedSettings = {
+    ...EMPTY_SETTINGS,
       starforged: ["A", "B"],
       transcendenceLevels: { X: 1, Y: 2 },
     };
     const b: SyncedSettings = {
+    ...EMPTY_SETTINGS,
       starforged: ["B", "C"],
       transcendenceLevels: { Y: 3, Z: 1 },
     };
@@ -63,6 +79,7 @@ describe("loadSettings", () => {
       }),
     };
     expect(loadSettings(fakeGet(store))).toEqual({
+      ...EMPTY_SETTINGS,
       starforged: ["A"],
       transcendenceLevels: { B: 2 },
     });
@@ -95,6 +112,7 @@ describe("loadSettings", () => {
 
 describe("sameSettings", () => {
   const base: SyncedSettings = {
+    ...EMPTY_SETTINGS,
     starforged: ["A", "B"],
     transcendenceLevels: { A: 2 },
   };
@@ -113,6 +131,14 @@ describe("sameSettings", () => {
     expect(sameSettings(base, { ...base, starforged: ["A", "C"] })).toBe(false);
   });
 
+  it("ignores owned order but sees an owned, seen or mode change", () => {
+    const withOwned = { ...base, owned: ["A", "B"], seen: ["A", "B"] };
+    expect(sameSettings(withOwned, { ...withOwned, owned: ["B", "A"] })).toBe(true);
+    expect(sameSettings(withOwned, { ...withOwned, owned: ["A"] })).toBe(false);
+    expect(sameSettings(withOwned, { ...withOwned, seen: ["A"] })).toBe(false);
+    expect(sameSettings(withOwned, { ...withOwned, ownedOnly: true })).toBe(false);
+  });
+
   it("sees a changed, added or removed transcendence level", () => {
     expect(sameSettings(base, { ...base, transcendenceLevels: { A: 3 } })).toBe(
       false,
@@ -128,6 +154,7 @@ describe("sameSettings", () => {
 
 describe("resolveCloudSnapshot", () => {
   const local: SyncedSettings = {
+    ...EMPTY_SETTINGS,
     starforged: ["Local Sword"],
     transcendenceLevels: { "Local Sword": 1 },
   };
@@ -142,7 +169,7 @@ describe("resolveCloudSnapshot", () => {
   it("takes the cloud over local once a document exists, even an empty one", () => {
     const remote = { starforged: ["Cloud Bow"], transcendenceLevels: {} };
     expect(resolveCloudSnapshot(local, remote)).toEqual({
-      settings: { starforged: ["Cloud Bow"], transcendenceLevels: {} },
+      settings: { ...EMPTY_SETTINGS, starforged: ["Cloud Bow"] },
       upload: false,
     });
     expect(resolveCloudSnapshot(local, {})).toEqual({
@@ -158,6 +185,7 @@ describe("resolveCloudSnapshot", () => {
       updatedAt: { seconds: 1 },
     };
     expect(resolveCloudSnapshot(local, remote).settings).toEqual({
+      ...EMPTY_SETTINGS,
       starforged: ["A"],
       transcendenceLevels: { A: 3 },
     });

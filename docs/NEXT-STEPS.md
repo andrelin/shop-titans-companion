@@ -10,6 +10,10 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
 - **Dragon Invasion item-power ranker**, the only tool so far: exact AP for nearly every verified reading (`docs/data-points.md`),
   acquisition badges (💎 / 🏺 / 🎁), per-item ★ Starforged and ✦ transcendence marks with an "investment" filter,
   experimental transcendence AP (opt-in, flagged), Aurasongs and Familiars excluded, and an About & legal footer.
+- **Owned recipes:** a global "Show all recipes" (default) / "Only recipes I have" switch above both tools, a **Have** checkbox per row in Item values, and bulk marks (every row in the table, or every freely craftable recipe of a type up to a tier).
+  Bulk marks store the names they cover at that moment, never the rule, because Kabam adds blueprints at every tier.
+  Blueprints added by later syncs show as **New since you last updated**, with Review (Item values filtered to them) and Dismiss.
+  Next slice once it's in use: a per-row Have toggle in Dragon Invasion, and a bulk mark by pack or chest (`unlockPrerequisite`).
 - **Daily data sync** (`sync-data.yml`) runs green.
   The last data change was sheet **v26.11.0** on 2026-11-10 (+45 items, `docs/data-changelog.md`).
 - Renovate keeps dependencies current; its dashboard is issue #3, never close it.
