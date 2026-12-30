@@ -21,11 +21,12 @@ Apple" is viable at no extra cost — it just needs a Service ID + key configure
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 0. Setup (user) | Create Firebase project, enable Google + Apple providers, add web app, share config | ⏳ PENDING (user) |
-| 1. Firebase init + auth | SDK install, config module, auth hook (Google + Apple), sign-in/out UI | ⏳ PENDING (blocked on 0) |
-| 2. Settings store | localStorage backend + normalize/merge/migration behind a seam; Firestore backend later | 🚧 PARTIAL — localStorage half shipped (`src/data/settings.ts`, `useSettings`); Firestore read/write/subscribe pending on Phase 1 |
-| 3. Wire existing state | Route `sf-unlocked` + `transcendence-levels` through the synced store | ✅ DONE — `DragonInvasion.tsx` reads/writes both via `useSettings`; legacy keys migrated into `st-settings` |
-| 4. Rules + tests | Firestore security rules; unit-test the store's merge/serialize/migration logic | 🚧 PARTIAL — `settings.test.ts` covers normalize/merge/load+migration; Firestore rules pending |
+| 0. Setup | Firebase project, providers, web app, Firestore, rules, account linking, authorized domains | ✅ DONE for Google; 🚧 Apple in progress; Microsoft and Meta later |
+| 1. Firebase init + auth | SDK, config module, lazy auth, sign-in/out + link UI | ✅ DONE — `src/data/cloud.ts`, `src/data/account.ts`, `src/components/AccountMenu.tsx` |
+| 2. Settings store | One shared store; localStorage always, Firestore while signed in | ✅ DONE — `src/data/settingsStore.ts`, `useSettings` |
+| 3. Wire existing state | Route `sf-unlocked` + `transcendence-levels` through the synced store | ✅ DONE — legacy keys migrated into `st-settings` |
+| 4. Rules + tests | Firestore security rules; unit tests for the merge/serialize logic | ✅ DONE — `firestore.rules`, `settings.test.ts`, `settingsStore.test.ts` |
+| 5. More providers | Turn Apple on, then Microsoft and Meta | ⏳ Flip `enabled` in `src/data/authProviders.ts` once each is enabled in the Firebase console |
 
 ## Data model
 
@@ -82,55 +83,34 @@ ones. Firebase creates a distinct `uid` per provider by default, so this needs h
     account. This guarantees the requirement even when emails differ.
 - Data is keyed by `uid` throughout, so once the two providers share a `uid` (via either mechanism) sync is automatic.
 
-## Setup steps (user — can start now, in parallel)
+## Setup (done in the consoles)
 
-1. **Firebase project:** [console.firebase.google.com](https://console.firebase.google.com) → *Add project* (free "Spark"
-   plan). Then *Build → Firestore Database → Create* (production mode).
-2. **Web app:** Project settings → *Your apps* → add a **Web** app; copy the `firebaseConfig` object (apiKey, authDomain,
-   projectId, appId, …) and send it to me.
-3. **Google provider:** *Build → Authentication → Sign-in method →* enable **Google** (one click).
-4. **Apple provider:** enable **Apple** in the same list. Under your Apple Developer account: create a **Services ID**
-   (identifier for the web app), an **Apple sign-in Key**, and configure the return URL Firebase shows
-   (`https://<authDomain>/__/auth/handler`). Paste the Services ID + Key ID + Team ID + private key into the Firebase Apple
-   provider config. (I'll give you the exact click-path once we're at this step.)
-5. **Account linking:** Authentication → Settings → *User account linking* → **"Link accounts that use the same email
-   address"** (see the section above; combined with explicit linking in code for the Hide-My-Email case).
-6. **Authorized domains:** Authentication → Settings → *Authorized domains* → add the custom domain `stc.lindjo.no` (and
-   `di.lindjo.no` if it serves the app), the GitHub Pages domain `andrelin.github.io`, and `localhost` for dev. See
-   `docs/PLAN-hosting.md`.
-7. Send me the web `firebaseConfig`. Apple's secrets stay in the Firebase console — I never need them in code.
+- Firebase project `shop-titans-companion` (Spark plan), Firestore in `eur3`, rules as above (copy in `firestore.rules`).
+- Web config committed as `src/firebase-config.ts` (public by design); provider secrets stay in the Firebase console.
+- Authentication: Google enabled; Apple being configured (Services ID + key in the Apple Developer account).
+- *User account linking* → "Link accounts that use the same email address" is on.
+- Authorized domains: `localhost`, `andrelin.github.io`; add `stc.lindjo.no` when the custom domain goes live (`docs/PLAN-hosting.md`).
+- Turning a provider on: enable it in the Firebase console, then set `enabled: true` in `src/data/authProviders.ts`.
+  Meta also needs a public privacy-policy page and data-deletion instructions before its app can go live.
 
-1. **Firebase project:** [console.firebase.google.com](https://console.firebase.google.com) → *Add project* (free "Spark"
-   plan). Then *Build → Firestore Database → Create* (production mode).
-2. **Web app:** Project settings → *Your apps* → add a **Web** app; copy the `firebaseConfig` object (apiKey, authDomain,
-   projectId, appId, …) and send it to me.
-3. **Google provider:** *Build → Authentication → Sign-in method →* enable **Google** (one click).
-4. **Apple provider:** enable **Apple** in the same list. Under your Apple Developer account: create a **Services ID**
-   (identifier for the web app), an **Apple sign-in Key**, and configure the return URL Firebase shows
-   (`https://<authDomain>/__/auth/handler`). Paste the Services ID + Key ID + Team ID + private key into the Firebase Apple
-   provider config. (I'll give you the exact click-path once we're at this step.)
-5. **Authorized domains:** Authentication → Settings → *Authorized domains* → add the GitHub Pages domain
-   (`andrelin.github.io`) and `localhost` for dev.
-6. Send me the web `firebaseConfig`. Apple's secrets stay in the Firebase console — I never need them in code.
+## How it is built
 
-## Code plan (once config is in hand)
-
-- `npm i firebase`.
-- `src/data/firebase.ts` — init `initializeApp(firebaseConfig)`, export `auth` and `db`. Config imported from
-  `src/firebase-config.ts` (committed — public keys) with a `.example` template; nothing secret is committed.
-- `src/data/auth.ts` — `signInWithPopup` for `GoogleAuthProvider` and `OAuthProvider('apple.com')`; `signOut`; an
-  `onAuthStateChanged` subscription.
-- `src/data/settingsStore.ts` — a framework-agnostic store: `load()`, `save(partial)`, `subscribe(cb)`, backed by Firestore
-  when signed in and localStorage otherwise, with the migration logic above. Pure serialization/merge helpers are unit-tested.
-- `src/hooks/useSyncedSettings.ts` — React hook exposing `{ user, signIn, signOut, starforged, transcendenceLevels, set… }`.
-- Wire `DragonInvasion.tsx` to read/write those two pieces of state through the hook instead of its local `useState` +
-  `localStorage` effects (keeping the exact same behaviour when signed out).
-- `src/App.tsx` — a small **Sign in** / avatar + **Sign out** control in the header.
-- Commit the Firestore rules to `firestore.rules` for reference (deployed via the console or CLI).
+- `src/data/account.ts` holds the account state for the header without importing Firebase.
+  It loads `src/data/cloud.ts` (a separate chunk) on the first sign-in click,
+  or at startup only when the `st-cloud-session` marker says this browser had a session.
+- `cloud.ts` signs in with `signInWithPopup`, falling back to `signInWithRedirect` where popups are blocked
+  and using redirect directly in iOS home-screen web apps.
+  Explicit linking: `linkWithPopup` from the menu's *Link <provider>*,
+  and a pending credential from `auth/account-exists-with-different-credential` is linked after the next sign-in
+  (kept in memory, so it is lost across a redirect).
+- Sync: the first snapshot with no document uploads local settings; an existing document wins and is mirrored to localStorage;
+  local changes write after a 500 ms debounce; snapshots are ignored while a local write is pending (last write wins);
+  sign-out flushes the pending write (waiting at most 3 s), then stops syncing and keeps the local copy.
+- The pure helpers (`toCloudDoc`, `resolveCloudSnapshot`, `sameSettings`) live in `src/data/settings.ts` and are unit-tested.
 
 ## Notes / trade-offs
 
-- Adds the Firebase SDK (~tens of KB gzipped, tree-shaken to Auth + Firestore) — the app's first runtime dependency. Justified
-  by the cross-device requirement and kept opt-in.
+- Adds the Firebase SDK (about 173 kB gzipped for Auth + Firestore), the app's first runtime dependency.
+  It is a lazy chunk: signed-out visitors don't download it, and the initial bundle grew by about 2.6 kB gzipped.
 - Offline: Firestore's local cache keeps it working offline while signed in; our localStorage mirror is the extra safety net.
 - This is independent of the Dragon Invasion event, so no event-timing pressure.

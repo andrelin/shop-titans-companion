@@ -81,8 +81,8 @@ export function DragonInvasion({ data }: { data: GameData }) {
   const [includeStarforgedStatBoosts, setIncludeStarforgedStatBoosts] =
     useState(false);
   // Per-item roster that should follow the player across devices — Starforged
-  // unlocks and per-item transcendence levels — behind a single store (today
-  // localStorage; cloud sync plugs in here later, see docs/PLAN-cloud-sync.md).
+  // unlocks and per-item transcendence levels — behind a single store
+  // (localStorage, plus Firestore while signed in).
   const {
     starforged: starforgedUnlocked,
     toggleStarforged,

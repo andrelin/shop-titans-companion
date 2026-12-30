@@ -1,26 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { clampLevel } from "../data/settings";
 import {
-  clampLevel,
-  loadSettings,
-  SETTINGS_KEY,
-  type SyncedSettings,
-} from "../data/settings";
+  getSettings,
+  subscribeSettings,
+  updateSettings,
+} from "../data/settingsStore";
 
-// Player selections that should eventually sync across devices. Today they are
-// persisted to localStorage; this hook is the single seam the future Firestore
-// backend (docs/PLAN-cloud-sync.md) plugs into without touching callers.
+// Player selections, shared by every tool: localStorage while signed out, and
+// also synced to the player's Firestore document while signed in
+// (src/data/cloud.ts). Callers don't see which backend is active.
 export function useSettings() {
-  const [settings, setSettings] = useState<SyncedSettings>(() =>
-    loadSettings((k) => localStorage.getItem(k)),
-  );
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    } catch {
-      /* storage unavailable — selection just won't persist this session */
-    }
-  }, [settings]);
+  const settings = useSyncExternalStore(subscribeSettings, getSettings);
 
   // Exposed as a Set for ergonomic .has()/.size at call sites.
   const starforged = useMemo(
@@ -29,7 +19,7 @@ export function useSettings() {
   );
 
   const toggleStarforged = useCallback((name: string) => {
-    setSettings((prev) => {
+    updateSettings((prev) => {
       const has = prev.starforged.includes(name);
       return {
         ...prev,
@@ -41,7 +31,7 @@ export function useSettings() {
   }, []);
 
   const setItemTranscendence = useCallback((name: string, level: number) => {
-    setSettings((prev) => {
+    updateSettings((prev) => {
       const next = { ...prev.transcendenceLevels };
       const n = clampLevel(level);
       if (n <= 0) delete next[name];

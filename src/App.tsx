@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadCommittedData } from "./data/load";
 import { checkLiveVersion } from "./data/freshness";
+import { AccountMenu } from "./components/AccountMenu";
 import type { GameData } from "./data/types";
 import { DragonInvasion } from "./tools/DragonInvasion/DragonInvasion";
 import { ItemValues } from "./tools/ItemValues/ItemValues";
@@ -62,6 +63,7 @@ export function App() {
             </button>
           ))}
         </nav>
+        <AccountMenu />
       </header>
 
       <main>
@@ -151,8 +153,9 @@ export function App() {
               content is licensed CC BY-NC-ND 4.0.
             </p>
             <p>
-              <strong>Privacy &amp; data collection.</strong> This site does not
-              collect or track any data beyond what GitHub Pages logs. When you
+              <strong>Privacy &amp; data collection.</strong> Unless you sign in
+              (below), this site does not collect or track any data beyond what
+              GitHub Pages logs. When you
               visit a GitHub Pages site your IP address is logged for security
               purposes, whether or not you are signed into GitHub — see the{" "}
               <a
@@ -163,6 +166,15 @@ export function App() {
                 GitHub Privacy Statement
               </a>
               .
+            </p>
+            <p>
+              <strong>Signing in (optional).</strong> Signing in syncs your selections — Starforged unlocks and transcendence
+              levels — across your devices. They are stored in Google Firebase
+              (Firestore, EU region) in one record keyed by your Firebase user
+              ID, readable only by you; Firebase Authentication keeps your
+              name, email and profile picture to identify your account. Nothing
+              else is stored, and nothing is shared. Signed out, your
+              selections stay only in this browser.
             </p>
           </div>
         </details>

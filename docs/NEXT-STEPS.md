@@ -17,7 +17,7 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
 ## Starting now (own plans, not planned here)
 
 - **Item Value tool:** every craftable item, sortable by gold value (`docs/PLAN-item-value.md`).
-- **Account sign-in for cross-device sync,** with Google, Apple, Microsoft and Meta (`docs/PLAN-cloud-sync.md`).
+- **Account sign-in for cross-device sync:** live with Google; Apple is being configured, Microsoft and Meta later (`docs/PLAN-cloud-sync.md`).
 
 ## Waiting on the owner
 

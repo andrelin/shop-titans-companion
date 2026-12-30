@@ -1,8 +1,7 @@
-// Per-user selections that should follow the player across devices — currently
-// their Starforged unlocks and per-item transcendence levels. Kept as one plain
-// blob so it maps 1:1 to a single Firestore document when cloud sync lands
-// (docs/PLAN-cloud-sync.md); the localStorage backend and the future Firestore
-// backend both round-trip this shape.
+// Per-user selections that follow the player across devices — currently their
+// Starforged unlocks and per-item transcendence levels. Kept as one plain blob
+// that maps 1:1 to the player's Firestore document; localStorage and Firestore
+// both round-trip this shape.
 //
 // This module is pure (no localStorage / no React) so the normalize + merge
 // logic is unit-tested in isolation.
@@ -88,4 +87,43 @@ export function mergeSettings(
     starforged: [...new Set([...a.starforged, ...b.starforged])],
     transcendenceLevels: { ...a.transcendenceLevels, ...b.transcendenceLevels },
   };
+}
+
+// Bumped when the Firestore document shape changes incompatibly.
+export const CLOUD_SCHEMA_VERSION = 1;
+
+// The fields of a `users/{uid}` Firestore document this app owns; the cloud
+// module adds the server-side `updatedAt` timestamp on write.
+export interface CloudSettingsDoc extends SyncedSettings {
+  schemaVersion: number;
+}
+
+export function toCloudDoc(s: SyncedSettings): CloudSettingsDoc {
+  return {
+    starforged: [...s.starforged],
+    transcendenceLevels: { ...s.transcendenceLevels },
+    schemaVersion: CLOUD_SCHEMA_VERSION,
+  };
+}
+
+// Order-insensitive equality, so an echo of our own write (or a reordered
+// array) is not treated as a change.
+export function sameSettings(a: SyncedSettings, b: SyncedSettings): boolean {
+  const sa = new Set(a.starforged);
+  if (sa.size !== new Set(b.starforged).size) return false;
+  if (!b.starforged.every((n) => sa.has(n))) return false;
+  const ka = Object.keys(a.transcendenceLevels);
+  if (ka.length !== Object.keys(b.transcendenceLevels).length) return false;
+  return ka.every((k) => a.transcendenceLevels[k] === b.transcendenceLevels[k]);
+}
+
+// What to do with a snapshot of the user's cloud document: with no document
+// yet (first sign-in), this device's selections seed the cloud; once one
+// exists, the cloud is the source of truth.
+export function resolveCloudSnapshot(
+  local: SyncedSettings,
+  remote: unknown,
+): { settings: SyncedSettings; upload: boolean } {
+  if (remote == null) return { settings: local, upload: true };
+  return { settings: normalizeSettings(remote), upload: false };
 }

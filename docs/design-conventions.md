@@ -70,4 +70,4 @@ why the transcendence marker is the `✦` glyph, not the game's rosette Seal art
 
 Per-user selections (Starforged unlocks, transcendence levels, future prefs) go through `useSettings` /
 `src/data/settings.ts` — one `st-settings` blob (migrated from the legacy `sf-unlocked` / `transcendence-levels` keys). New
-synced preferences should join that blob so they cloud-sync for free once the Firebase backend lands (`docs/PLAN-cloud-sync.md`).
+synced preferences should join that blob so they cloud-sync for free (signed in, `src/data/cloud.ts` mirrors it to Firestore).

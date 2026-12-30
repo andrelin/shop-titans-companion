@@ -4,7 +4,10 @@ import {
   loadSettings,
   mergeSettings,
   normalizeSettings,
+  resolveCloudSnapshot,
+  sameSettings,
   type SyncedSettings,
+  toCloudDoc,
 } from "./settings";
 
 // A fake storage getter over a plain map, for testing loadSettings without a DOM.
@@ -87,5 +90,81 @@ describe("loadSettings", () => {
     expect(loadSettings(fakeGet({ "st-settings": "{not json" }))).toEqual(
       EMPTY_SETTINGS,
     );
+  });
+});
+
+describe("sameSettings", () => {
+  const base: SyncedSettings = {
+    starforged: ["A", "B"],
+    transcendenceLevels: { A: 2 },
+  };
+
+  it("ignores starforged order, so an echoed write is not a change", () => {
+    expect(
+      sameSettings(base, { ...base, starforged: ["B", "A"] }),
+    ).toBe(true);
+  });
+
+  it("sees an added, removed or swapped starforged item", () => {
+    expect(sameSettings(base, { ...base, starforged: ["A"] })).toBe(false);
+    expect(sameSettings(base, { ...base, starforged: ["A", "B", "C"] })).toBe(
+      false,
+    );
+    expect(sameSettings(base, { ...base, starforged: ["A", "C"] })).toBe(false);
+  });
+
+  it("sees a changed, added or removed transcendence level", () => {
+    expect(sameSettings(base, { ...base, transcendenceLevels: { A: 3 } })).toBe(
+      false,
+    );
+    expect(
+      sameSettings(base, { ...base, transcendenceLevels: { A: 2, B: 1 } }),
+    ).toBe(false);
+    expect(sameSettings(base, { ...base, transcendenceLevels: {} })).toBe(
+      false,
+    );
+  });
+});
+
+describe("resolveCloudSnapshot", () => {
+  const local: SyncedSettings = {
+    starforged: ["Local Sword"],
+    transcendenceLevels: { "Local Sword": 1 },
+  };
+
+  it("seeds the cloud from this device when no document exists yet", () => {
+    expect(resolveCloudSnapshot(local, undefined)).toEqual({
+      settings: local,
+      upload: true,
+    });
+  });
+
+  it("takes the cloud over local once a document exists, even an empty one", () => {
+    const remote = { starforged: ["Cloud Bow"], transcendenceLevels: {} };
+    expect(resolveCloudSnapshot(local, remote)).toEqual({
+      settings: { starforged: ["Cloud Bow"], transcendenceLevels: {} },
+      upload: false,
+    });
+    expect(resolveCloudSnapshot(local, {})).toEqual({
+      settings: EMPTY_SETTINGS,
+      upload: false,
+    });
+  });
+
+  it("normalizes a cloud document that holds junk", () => {
+    const remote = {
+      starforged: ["A", "A", 7],
+      transcendenceLevels: { A: 9, B: 0 },
+      updatedAt: { seconds: 1 },
+    };
+    expect(resolveCloudSnapshot(local, remote).settings).toEqual({
+      starforged: ["A"],
+      transcendenceLevels: { A: 3 },
+    });
+  });
+
+  it("reads back what toCloudDoc writes", () => {
+    const doc = toCloudDoc(local);
+    expect(resolveCloudSnapshot(EMPTY_SETTINGS, doc).settings).toEqual(local);
   });
 });

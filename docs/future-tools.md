@@ -10,7 +10,7 @@ Per the product focus, the next tool is picked once the current one is live and 
 | --- | --- | --- |
 | Shipped | Dragon Invasion item-power ranker | Live |
 | Now | Item Value (all craftable items by gold value) | Being built; own plan `docs/PLAN-item-value.md` |
-| Now | Account sign-in for cross-device sync | Being built; `docs/PLAN-cloud-sync.md` (infrastructure, not a tool) |
+| Shipped | Account sign-in for cross-device sync | Live with Google; Apple next, Microsoft and Meta later (`docs/PLAN-cloud-sync.md`) |
 | Next | Transcendence Seal Recommender | Designed, issue shop-titans-companion#35; needs owned-item marks (#34) |
 | Next | Crafting value tools that extend Item Value: upgrade ROI, recycle vs sell, surcharge strategy | Ideas; reuse Item Value's gold data |
 | Next | Worker XP per crafting time | Idea; small once craft time and XP are synced |
