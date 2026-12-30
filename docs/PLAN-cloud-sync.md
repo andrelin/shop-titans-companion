@@ -59,8 +59,10 @@ service cloud.firestore {
 - **Signed out:** read/write `localStorage` exactly as now.
 - **On first sign-in (no cloud doc yet):** upload the current localStorage selections to the user's new doc (so the device you
   sign in from seeds the cloud). Keep writing localStorage too, as an offline cache.
-- **On sign-in (cloud doc exists):** the cloud is the source of truth — load it into state and mirror to localStorage. (Simple
-  and predictable; a smarter union-merge can come later if it ever matters.)
+- **On sign-in (cloud doc exists):** the cloud is the source of truth — load it into state and mirror to localStorage.
+  The exception is owned recipes: `owned` and `seen` become the union of this device's and the cloud's lists, so recipes marked while signed out are kept.
+  If that adds anything, the combined result is written back to the cloud once.
+  The trade-off: a recipe unmarked on one device can come back when another device that still has it signs in.
 - **On change while signed in:** write to Firestore (debounced ~500 ms) and to localStorage.
 - **Live updates:** subscribe to the doc so a change on the iPad shows on the Mac without a reload.
 - **On sign-out:** stop syncing; keep the last localStorage snapshot so nothing is lost.
@@ -103,10 +105,11 @@ ones. Firebase creates a distinct `uid` per provider by default, so this needs h
   Explicit linking: `linkWithPopup` from the menu's *Link <provider>*,
   and a pending credential from `auth/account-exists-with-different-credential` is linked after the next sign-in
   (kept in memory, so it is lost across a redirect).
-- Sync: the first snapshot with no document uploads local settings; an existing document wins and is mirrored to localStorage;
+- Sync: the first snapshot with no document uploads local settings; an existing document wins and is mirrored to localStorage,
+  except that the first snapshot after sign-in combines local and cloud `owned` and `seen` (`reconcileOnSignIn`) and writes the result back if it changed;
   local changes write after a 500 ms debounce; snapshots are ignored while a local write is pending (last write wins);
   sign-out flushes the pending write (waiting at most 3 s), then stops syncing and keeps the local copy.
-- The pure helpers (`toCloudDoc`, `resolveCloudSnapshot`, `sameSettings`) live in `src/data/settings.ts` and are unit-tested.
+- The pure helpers (`toCloudDoc`, `resolveCloudSnapshot`, `reconcileOnSignIn`, `sameSettings`) live in `src/data/settings.ts` and are unit-tested.
 
 ## Notes / trade-offs
 

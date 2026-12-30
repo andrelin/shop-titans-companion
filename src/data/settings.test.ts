@@ -4,6 +4,7 @@ import {
   loadSettings,
   mergeSettings,
   normalizeSettings,
+  reconcileOnSignIn,
   resolveCloudSnapshot,
   sameSettings,
   type SyncedSettings,
@@ -194,5 +195,72 @@ describe("resolveCloudSnapshot", () => {
   it("reads back what toCloudDoc writes", () => {
     const doc = toCloudDoc(local);
     expect(resolveCloudSnapshot(EMPTY_SETTINGS, doc).settings).toEqual(local);
+  });
+});
+
+describe("reconcileOnSignIn", () => {
+  const local: SyncedSettings = {
+    starforged: ["Local Sword"],
+    transcendenceLevels: { "Local Sword": 2 },
+    owned: ["Local Sword", "Shared Axe"],
+    seen: ["Local Sword", "Shared Axe", "Local Only"],
+    ownedOnly: true,
+  };
+  const remote = toCloudDoc({
+    starforged: ["Cloud Bow"],
+    transcendenceLevels: { "Cloud Bow": 1 },
+    owned: ["Cloud Bow", "Shared Axe"],
+    seen: ["Cloud Bow", "Shared Axe"],
+    ownedOnly: false,
+  });
+
+  it("seeds the cloud from this device when no document exists yet", () => {
+    expect(reconcileOnSignIn(local, undefined)).toEqual({
+      settings: local,
+      upload: true,
+    });
+  });
+
+  it("combines owned and seen, takes every other field from the cloud, and writes back", () => {
+    const { settings, upload } = reconcileOnSignIn(local, remote);
+    expect(new Set(settings.owned)).toEqual(
+      new Set(["Cloud Bow", "Shared Axe", "Local Sword"]),
+    );
+    expect(new Set(settings.seen)).toEqual(
+      new Set(["Cloud Bow", "Shared Axe", "Local Sword", "Local Only"]),
+    );
+    expect(settings.starforged).toEqual(["Cloud Bow"]);
+    expect(settings.transcendenceLevels).toEqual({ "Cloud Bow": 1 });
+    expect(settings.ownedOnly).toBe(false);
+    expect(upload).toBe(true);
+  });
+
+  it("doesn't write back when local adds no recipes the cloud lacks", () => {
+    const subset: SyncedSettings = {
+      ...local,
+      owned: ["Shared Axe"],
+      seen: ["Cloud Bow"],
+    };
+    expect(reconcileOnSignIn(subset, remote)).toEqual({
+      settings: resolveCloudSnapshot(subset, remote).settings,
+      upload: false,
+    });
+  });
+
+  it("fills in owned and seen for an old document without those fields", () => {
+    const old = { starforged: ["Cloud Bow"], transcendenceLevels: {}, schemaVersion: 1 };
+    const { settings, upload } = reconcileOnSignIn(local, old);
+    expect(settings).toEqual({
+      ...EMPTY_SETTINGS,
+      starforged: ["Cloud Bow"],
+      owned: local.owned,
+      seen: local.seen,
+    });
+    expect(upload).toBe(true);
+  });
+
+  it("leaves an old document alone when this device has no recipes either", () => {
+    const old = { starforged: ["Cloud Bow"], transcendenceLevels: {} };
+    expect(reconcileOnSignIn(EMPTY_SETTINGS, old).upload).toBe(false);
   });
 });

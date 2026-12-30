@@ -158,3 +158,22 @@ export function resolveCloudSnapshot(
   if (remote == null) return { settings: local, upload: true };
   return { settings: normalizeSettings(remote), upload: false };
 }
+
+// The first snapshot after sign-in: like resolveCloudSnapshot, but recipes
+// marked on this device while signed out join the cloud's instead of being
+// dropped. Only `owned` and `seen` are combined; every other field takes the
+// cloud's value. A recipe unmarked on one device can come back this way, which
+// the owner accepted over losing marks.
+export function reconcileOnSignIn(
+  local: SyncedSettings,
+  remote: unknown,
+): { settings: SyncedSettings; upload: boolean } {
+  if (remote == null) return { settings: local, upload: true };
+  const cloud = normalizeSettings(remote);
+  const settings: SyncedSettings = {
+    ...cloud,
+    owned: [...new Set([...cloud.owned, ...local.owned])],
+    seen: [...new Set([...cloud.seen, ...local.seen])],
+  };
+  return { settings, upload: !sameSettings(settings, cloud) };
+}

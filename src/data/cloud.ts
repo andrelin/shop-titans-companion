@@ -35,7 +35,12 @@ import {
 import { firebaseConfig } from "../firebase-config";
 import { type AccountUser, setSessionMarker } from "./account";
 import { providerLabel } from "./authProviders";
-import { resolveCloudSnapshot, type SyncedSettings, toCloudDoc } from "./settings";
+import {
+  reconcileOnSignIn,
+  resolveCloudSnapshot,
+  type SyncedSettings,
+  toCloudDoc,
+} from "./settings";
 import { applyRemoteSettings, getSettings, setCloudSink } from "./settingsStore";
 
 const WRITE_DEBOUNCE_MS = 500;
@@ -189,6 +194,7 @@ function startSync(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: SyncedSettings | null = null;
   let inFlight: Promise<void> = Promise.resolve();
+  let signingIn = true;
 
   const write = (s: SyncedSettings) => {
     inFlight = setDoc(ref, { ...toCloudDoc(s), updatedAt: serverTimestamp() }).catch(
@@ -216,12 +222,14 @@ function startSync(
       // Our own unacknowledged write, or a local change still waiting to be
       // written: the local state is newer, so last write wins.
       if (snap.metadata.hasPendingWrites || pending) return;
-      const { settings, upload } = resolveCloudSnapshot(
+      const resolve = signingIn ? reconcileOnSignIn : resolveCloudSnapshot;
+      signingIn = false;
+      const { settings, upload } = resolve(
         getSettings(),
         snap.exists() ? snap.data() : undefined,
       );
+      applyRemoteSettings(settings);
       if (upload) void write(settings);
-      else applyRemoteSettings(settings);
     },
     (e) => onError(`Cloud sync stopped: ${describe(e) || "unknown error"}`),
   );
