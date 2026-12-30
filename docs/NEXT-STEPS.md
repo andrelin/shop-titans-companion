@@ -50,6 +50,13 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
   Rebuild once allowed: kit item files are named by internal ID (`t16sword.png` = Plutonium Blade), and Kabam's Blueprint
   Browser pages on playshoptitans.com map ID to English name, so a sync step can build the lookup from first-party data.
   Commit only the icons the app shows, as small WebP, with a footer credit "Shop Titans art © Kabam, not affiliated".
+- **Have toggle in the Dragon Invasion ranker:** a **Have** checkbox per row in `src/tools/DragonInvasion/`,
+  so recipes can be marked there too, not only in Item values.
+  Status: not started; wait until the owner wants it after using recipe tracking.
+- **Bulk marking by pack or chest:** mark every recipe from one pack or chest at once, keyed on the synced `unlockPrerequisite` field.
+  It holds about 450 distinct values, mostly pack, chest and offer names (Platinum Chest, Crafty Engineer Pack),
+  plus content passes, crafter names and a few typos (`Jurassic Mega Parck`).
+  Status: not started; wait until the owner wants it after using recipe tracking.
 - **Path-based URLs:** tools use hash routes (`#/dragon`, `#/values`); `/dragon-invasion/` is a static redirect page in `public/`.
   Real paths per tool would need a router plus GitHub Pages' `404.html` fallback.
 - **Other tools:** the menu in `docs/future-tools.md`; pick the next one once Item Value is live and in use.
