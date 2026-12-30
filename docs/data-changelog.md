@@ -6,6 +6,15 @@ Only power-ranker-relevant fields are summarised here — see the git history of
 
 <!-- entries -->
 
+## 2026-12-30 — v26.11.0
+
+- Blueprints: 1671 → 1671 (+0)
+- New synced fields on every blueprint: `value`, `craftTimeSeconds`, `merchantXp`, `workerXp`, `fusionXp`, `favor`,
+  `requiredWorkers` (worker + level) and `components` (name, quality, amount), for the Item values tool;
+  and `manaShield` (data only, not yet read by the power model).
+
+_No power-ranker-relevant field changes; existing fields are byte-identical._
+
 ## 2026-11-10 — v26.11.0
 
 - Sheet version: v26.9.1 → v26.11.0

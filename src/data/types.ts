@@ -87,16 +87,38 @@ export type TranscendenceUpgrade =
   | { slot: 1 | 2 | 3; seals: number; kind: "pctBase"; pct: number; raw: string } // "+10% Base ATK, DEF and HP" → 0.10
   | { slot: 1 | 2 | 3; seals: number; kind: "other"; raw: string }; // economy upgrade, no AP effect
 
+export interface RequiredWorker {
+  worker: string; // e.g. "Blacksmith"
+  level: number;
+}
+
+export interface Component {
+  name: string; // e.g. "Iron Sword" or a quest component like "White Sand"
+  quality: string; // sheet's "Component Quality": "Normal" | "Superior" | "Flawless"
+  amount: number;
+}
+
 export interface Blueprint {
   name: string;
   type: string;
   tier: number;
+  value: number; // gold sell value at Common quality, before upgrades
+  craftTimeSeconds: number; // base crafting time, before craft-time upgrades
+  merchantXp: number;
+  workerXp: number;
+  fusionXp: number;
+  favor: number;
+  requiredWorkers: RequiredWorker[]; // up to three, in sheet order
+  components: Component[]; // up to two item/quest components
   airshipPower: number; // base AP at Common quality, no APU, no enchant
   atk: number;
   def: number;
   hp: number;
   eva: number; // 0..1
   crit: number; // 0..1
+  // Flat Mana Shield stat; 0 for most items. Synced only: how it enters airship
+  // power is unverified, so the power model does not read it yet.
+  manaShield: number;
   elementalAffinity: string[]; // e.g. ["Air", "Dark"]
   spiritAffinity: string[]; // e.g. ["Ouroboros"]
   builtInElement: string[];

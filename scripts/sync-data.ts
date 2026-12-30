@@ -61,12 +61,24 @@ const COL = {
   type: 1,
   unlockPrerequisite: 2,
   tier: 5,
+  value: 6,
+  craftTimeSeconds: 7,
+  merchantXp: 10,
+  workerXp: 12,
+  fusionXp: 13,
+  favor: 14,
   airshipPower: 15,
+  requiredWorker: [17, 19, 21] as const,
+  workerLevel: [18, 20, 22] as const,
+  component: [37, 40] as const,
+  componentQuality: [38, 41] as const,
+  componentAmount: [39, 42] as const,
   atk: 44,
   def: 45,
   hp: 46,
   eva: 47,
   crit: 48,
+  manaShield: 49,
   elementalAffinity: 51,
   spiritAffinity: 52,
   builtInElement: 53,
@@ -220,16 +232,53 @@ const ARTIFACT_STAT_MODS: Record<string, ArtifactStatModEntry> = {
   },
 };
 
+type RequiredWorker = import("../src/data/types").RequiredWorker;
+type Component = import("../src/data/types").Component;
+
+function parseWorkers(r: string[]): RequiredWorker[] {
+  const out: RequiredWorker[] = [];
+  COL.requiredWorker.forEach((c, i) => {
+    const worker = (r[c] ?? "").trim();
+    if (!worker || worker === "---") return;
+    out.push({ worker, level: toNumber(r[COL.workerLevel[i]]) });
+  });
+  return out;
+}
+
+function parseComponents(r: string[]): Component[] {
+  const out: Component[] = [];
+  COL.component.forEach((c, i) => {
+    const name = (r[c] ?? "").trim();
+    if (!name || name === "---") return;
+    const quality = (r[COL.componentQuality[i]] ?? "").trim();
+    out.push({
+      name,
+      quality: quality && quality !== "---" ? quality : "Normal",
+      amount: toNumber(r[COL.componentAmount[i]]),
+    });
+  });
+  return out;
+}
+
 export interface ParsedBlueprint {
   name: string;
   type: string;
   tier: number;
+  value: number;
+  craftTimeSeconds: number;
+  merchantXp: number;
+  workerXp: number;
+  fusionXp: number;
+  favor: number;
+  requiredWorkers: RequiredWorker[];
+  components: Component[];
   airshipPower: number;
   atk: number;
   def: number;
   hp: number;
   eva: number;
   crit: number;
+  manaShield: number;
   elementalAffinity: string[];
   spiritAffinity: string[];
   builtInElement: string[];
@@ -256,12 +305,24 @@ function parseBlueprints(rows: string[][]): ParsedBlueprint[] {
     [COL.name, "Name"],
     [COL.type, "Type"],
     [COL.tier, "Tier"],
+    [COL.value, "Value"],
+    [COL.craftTimeSeconds, "Crafting Time (seconds)"],
+    [COL.merchantXp, "Merchant XP"],
+    [COL.workerXp, "Worker XP"],
+    [COL.fusionXp, "Fusion XP"],
+    [COL.favor, "Favor"],
     [COL.airshipPower, "Airship Power"],
+    ...COL.requiredWorker.map((c): [number, string] => [c, "Required Worker"]),
+    ...COL.workerLevel.map((c): [number, string] => [c, "Worker Level"]),
+    ...COL.component.map((c): [number, string] => [c, "Component"]),
+    ...COL.componentQuality.map((c): [number, string] => [c, "Component Quality"]),
+    ...COL.componentAmount.map((c): [number, string] => [c, "Amount Needed"]),
     [COL.atk, "ATK"],
     [COL.def, "DEF"],
     [COL.hp, "HP"],
     [COL.eva, "EVA"],
     [COL.crit, "CRIT"],
+    [COL.manaShield, "Mana Shield"],
     [COL.elementalAffinity, "Elemental Affinity"],
     [COL.transcendenceUpgrade[0], "Transcendence Upgrade 1"],
     [COL.unlockPrerequisite, "Unlock Prerequisite"],
@@ -329,12 +390,21 @@ function parseBlueprints(rows: string[][]): ParsedBlueprint[] {
       name,
       type: (r[COL.type] ?? "").trim(),
       tier,
+      value: toNumber(r[COL.value]),
+      craftTimeSeconds: toNumber(r[COL.craftTimeSeconds]),
+      merchantXp: toNumber(r[COL.merchantXp]),
+      workerXp: toNumber(r[COL.workerXp]),
+      fusionXp: toNumber(r[COL.fusionXp]),
+      favor: toNumber(r[COL.favor]),
+      requiredWorkers: parseWorkers(r),
+      components: parseComponents(r),
       airshipPower: toNumber(r[COL.airshipPower]),
       atk: toNumber(r[COL.atk]),
       def: toNumber(r[COL.def]),
       hp: toNumber(r[COL.hp]),
       eva: toNumber(r[COL.eva]),
       crit: toNumber(r[COL.crit]),
+      manaShield: toNumber(r[COL.manaShield]),
       elementalAffinity: splitList(r[COL.elementalAffinity]),
       spiritAffinity: splitList(r[COL.spiritAffinity]),
       builtInElement: splitList(r[COL.builtInElement]),
