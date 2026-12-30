@@ -5,7 +5,7 @@ A small web app of personal tools for Shop Titans, built on the community-mainta
 The first tool is a **Dragon Invasion item-power ranker** that lists every craftable item by airship power, with and without enchantments, applying affinity bonuses and quality multipliers.
 The second, **Item values**, lists every item by gold value and gold per hour of crafting, with quality and value-upgrade multipliers.
 
-Live site: https://andrelin.github.io/shop-titans-companion/
+Live site: https://stc.lindjo.no/ (Dragon Invasion ranker: https://di.lindjo.no/)
 
 ## Development
 

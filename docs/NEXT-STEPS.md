@@ -5,8 +5,8 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
 
 ## Live now
 
-- **Site:** <https://andrelin.github.io/shop-titans-companion/>, deployed by `pages.yml` on every push to `main`.
-  `di.lindjo.no` forwards to it (301). No custom domain yet.
+- **Site:** <https://stc.lindjo.no/> (the old github.io URL redirects there), deployed by `pages.yml` on every push to `main`.
+  `di.lindjo.no` forwards to <https://stc.lindjo.no/dragon-invasion/>, which opens the Dragon Invasion ranker.
 - **Dragon Invasion item-power ranker**, the only tool so far: exact AP for nearly every verified reading (`docs/data-points.md`),
   acquisition badges (💎 / 🏺 / 🎁), per-item ★ Starforged and ✦ transcendence marks with an "investment" filter,
   experimental transcendence AP (opt-in, flagged), Aurasongs and Familiars excluded, and an About & legal footer.
@@ -21,15 +21,11 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
 
 ## Waiting on the owner
 
-1. **Custom domain** (shop-titans-companion#32, Serve the app at stc.lindjo.no): `stc.lindjo.no` did not resolve on 2026-12-30.
-   Add DNS `CNAME stc → andrelin.github.io` in the `lindjo.no` DNS panel (nameservers `ns*.hyp.net`).
-   Then repo Settings → Pages → Custom domain `stc.lindjo.no`, wait for the green check, and tick Enforce HTTPS.
-   The repo flip follows (`docs/PLAN-hosting.md`).
-2. **Transcendence calibration reading** (shop-titans-companion#33, Calibrate transcendence AP from an in-game reading):
+1. **Transcendence calibration reading** (shop-titans-companion#33, Calibrate transcendence AP from an in-game reading):
    only possible while a Dragon Invasion event runs.
    Transcend **Chapter Cauchemar slot 1** (`ATK +219`, 130 seals) and report its **Common** AP just before and just after, same enchants.
    The model predicts 2932 → 3107.
-3. **Fan Kit decision** (see Parked): ask Kabam whether this free fan tool may use the Fan Kit art, or decide to stay text-only.
+2. **Fan Kit permission** (see Parked): the owner wants the icons; ask Kabam whether this free fan tool may use the Fan Kit art.
    The `fankit-icons` branch isn't on GitHub (checked 2026-12-30); if it matters, push it from the machine that has it.
 
 ## Ready to build, in priority order
@@ -46,5 +42,6 @@ Detailed designs live in the linked plan docs; concrete work is tracked as GitHu
 - **Fan Kit icons:** a game-icon layer (item, affinity, type and chest art) was built on a `fankit-icons` branch but not shipped (2026-07-31).
   Kabam's ToS reserves rights and the Fan Kit README asks for permission before redistributing assets.
   So `main` stays text-only, sourced from the official public spreadsheet, until Kabam says yes.
-- **`di.lindjo.no` direct route to the ranker:** it already forwards to the site, which opens on the ranker (`docs/PLAN-hosting.md`).
+- **Path-based URLs:** tools use hash routes (`#/dragon`, `#/values`); `/dragon-invasion/` is a static redirect page in `public/`.
+  Real paths per tool would need a router plus GitHub Pages' `404.html` fallback.
 - **Other tools:** the menu in `docs/future-tools.md`; pick the next one once Item Value is live and in use.

@@ -1,9 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// GitHub Pages serves the site under /<repo>/ — set base accordingly so assets resolve.
-// VITE_BASE lets the GH Actions deploy override it if the repo is ever renamed.
-const base = process.env.VITE_BASE ?? "/shop-titans-companion/";
+// Served at the root of the custom domain stc.lindjo.no (GitHub Pages custom domain).
+// VITE_BASE overrides it, e.g. "/shop-titans-companion/" to serve from the github.io project path.
+const base = process.env.VITE_BASE ?? "/";
 
 export default defineConfig({
   base,
