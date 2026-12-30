@@ -121,6 +121,14 @@ These need inventory the player enters by hand; with account sign-in they can sy
 - **Antique rotation tracker:** flags components a player needs in the rotating antique offers. The sheet already carries antique dates
   (`antiqueFrom`), which the Dragon Invasion 🏺 badge uses.
 
+### Screenshot import of in-game data — idea, not started
+
+Kabam offers no public API or data export, and reading the game's private servers or traffic would breach the terms of service, so the app
+cannot connect to a Kabam account.
+Instead the player uploads a screenshot (inventory, hero or item-detail screen) and client-side OCR (Tesseract.js, loaded lazily) reads the values.
+The result pre-fills their selections (Starforged unlocks, transcendence levels, owned items), with a review step before saving because OCR can misread numbers.
+Open questions: which screens give the most value first, whether OCR is reliable on the game's font, and mapping recognised item names to blueprints.
+
 ## Dropped ideas
 
 - **Daily energy budgeter:** needs a play schedule and weekly goals entered by hand for a vague recommendation; the surcharge strategy view
