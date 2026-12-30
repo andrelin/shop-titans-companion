@@ -28,6 +28,9 @@ Apple" is viable at no extra cost — it just needs a Service ID + key configure
 | 4. Rules + tests | Firestore security rules; unit tests for the merge/serialize logic | ✅ DONE — `firestore.rules`, `settings.test.ts`, `settingsStore.test.ts` |
 | 5. More providers | Apple, then Microsoft and Meta | ✅ Apple live; ⏳ Microsoft and Meta: flip `enabled` in `src/data/authProviders.ts` once each is enabled in the Firebase console |
 
+Verified by hand: Google and Apple sign-in work on iPhone (2026-12-30), and sign-in works on the Mac.
+Cross-device sync is still to be checked by hand.
+
 ## Data model
 
 Firestore, one document per user:
