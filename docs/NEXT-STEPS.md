@@ -1,46 +1,50 @@
 # Next steps (session pickup)
 
-Where things stand as of the 2026-07-29 session, so work can resume on any machine. Everything below is committed and pushed.
-Detailed designs live in the linked plan docs.
+Where things stand, so work can resume on any machine. Last reviewed **2026-12-30**.
+Detailed designs live in the linked plan docs; concrete work is tracked as GitHub issues.
 
-## Shipped & live this session
+## Live now
 
-- CI: the scheduled data sync now dispatches the Pages deploy **only when it actually commits** a data change.
-- Data **changelog + commit summaries** (`scripts/sync-data.ts`, `docs/data-changelog.md`).
-- Transcendence + acquisition **data parsing** (slots, seal costs, unlock/antique/premium).
-- **Acquisition badges** (💎 premium / 🏺 in Antiques / 🎁 from chest) in the Dragon Invasion table.
-- **Experimental transcendence AP** — opt-in, default-off, loudly flagged: a global override + **per-item level** control,
-  blue-themed to match the game, with the amber "experimental/unverified" overlay.
-- Per-user selections moved behind a **`useSettings` store seam** (`st-settings` blob, migrates the old keys) — ready for
-  cloud sync to plug in.
-- Docs: `PLAN-transcendence.md`, `PLAN-cloud-sync.md`, `PLAN-hosting.md`, `design-conventions.md`.
+- **Site:** <https://andrelin.github.io/shop-titans-companion/>, deployed by `pages.yml` on every push to `main`.
+  `di.lindjo.no` forwards to it (301). No custom domain yet.
+- **Dragon Invasion item-power ranker**, the only tool so far: exact AP for nearly every verified reading (`docs/data-points.md`),
+  acquisition badges (💎 / 🏺 / 🎁), per-item ★ Starforged and ✦ transcendence marks with an "investment" filter,
+  experimental transcendence AP (opt-in, flagged), Aurasongs and Familiars excluded, and an About & legal footer.
+- **Daily data sync** (`sync-data.yml`) runs green.
+  The last data change was sheet **v26.11.0** on 2026-11-10 (+45 items, `docs/data-changelog.md`).
+- Renovate keeps dependencies current; its dashboard is issue #3, never close it.
 
-## Waiting on YOU (do at your leisure — unblocks the next builds)
+## Starting now (own plans, not planned here)
 
-1. **Cloud sync** (`docs/PLAN-cloud-sync.md`): create a free Firebase project (Firestore + a Web app), enable **Google + Apple**
-   sign-in + **account linking (same email)**, and send me the web `firebaseConfig`. (Apple uses your existing Developer
-   membership — a Services ID + key.)
-2. **Custom domain `stc.lindjo.no`** (`docs/PLAN-hosting.md`): add a DNS `CNAME stc → andrelin.github.io`, set the custom domain
-   in repo Settings → Pages, wait for the green check + enforce HTTPS. (`di.lindjo.no` already www-forwards — no action.)
-3. **Transcendence calibration** (`docs/PLAN-transcendence.md`, Phase 2): **only possible during an active Dragon Invasion
-   event** (monthly — effective AP isn't visible otherwise). When one is live, transcend **Chapter Cauchemar slot 1** (safe:
-   it's your Accessories leader) and report its **Common** AP immediately before and after, same enchants. That converts the
-   experimental estimate into a verified model.
+- **Item Value tool:** every craftable item, sortable by gold value (`docs/PLAN-item-value.md`).
+- **Account sign-in for cross-device sync,** with Google, Apple, Microsoft and Meta (`docs/PLAN-cloud-sync.md`).
 
-## Ready for ME to build next session
+## Waiting on the owner
 
-- **Firebase auth + Firestore sync** behind the `useSettings` seam + sign-in UI — once the `firebaseConfig` arrives (Phase 1–4).
-- **Flip to `stc.lindjo.no`** — set `VITE_BASE=/` in the deploy workflow + add `public/CNAME` + push — once DNS is green.
-- **Calibrate the transcendence model** and pin the reading as a `.toBe` test; tighten `docs/data-points.md` — once a reading
-  arrives.
-- **Transcendence Seal Recommender tool** (`docs/PLAN-transcendence.md`, Phase 6) — fully designed (net-lineup-gain vs the free
-  category leader → opportunity cost → AP-per-seal → 1/2/3 target depth defaulting to 3 → ownership badges → gem/hero
-  disclaimer). Can be built now on the experimental model (flagged) or after calibration. Blue-themed per `design-conventions.md`.
+1. **Custom domain** (shop-titans-companion#32, Serve the app at stc.lindjo.no): `stc.lindjo.no` did not resolve on 2026-12-30.
+   Add DNS `CNAME stc → andrelin.github.io` in the `lindjo.no` DNS panel (nameservers `ns*.hyp.net`).
+   Then repo Settings → Pages → Custom domain `stc.lindjo.no`, wait for the green check, and tick Enforce HTTPS.
+   The repo flip follows (`docs/PLAN-hosting.md`).
+2. **Transcendence calibration reading** (shop-titans-companion#33, Calibrate transcendence AP from an in-game reading):
+   only possible while a Dragon Invasion event runs.
+   Transcend **Chapter Cauchemar slot 1** (`ATK +219`, 130 seals) and report its **Common** AP just before and just after, same enchants.
+   The model predicts 2932 → 3107.
+3. **Fan Kit decision** (see Parked): ask Kabam whether this free fan tool may use the Fan Kit art, or decide to stay text-only.
+   The `fankit-icons` branch isn't on GitHub (checked 2026-12-30); if it matters, push it from the machine that has it.
+
+## Ready to build, in priority order
+
+1. **Owned-item marks** (shop-titans-companion#34, Let players mark which premium items they own):
+   small, useful in the ranker today, and the load-bearing input for the recommender.
+2. **Transcendence Seal Recommender v1** (shop-titans-companion#35, Transcendence Seal Recommender v1 (experimental)):
+   fully designed in `docs/PLAN-transcendence.md` (Phase 6); ships flagged until #33 lands.
+3. **Transcendence in the data changelog** (shop-titans-companion#36, Track transcendence changes in the data changelog):
+   a small sync-script fix.
 
 ## Parked
 
-- **Fan Kit icons + Kabam permission** (parked, deferred 2026-07-31): a full game-icon layer (Fan Kit item / affinity / type /
-  chest art, etc.) is finished on the un-deployed `fankit-icons` branch but intentionally **not shipped**. Before deploying it,
-  seek Kabam's OK to use the Fan Kit + game data in this free, non-commercial fan tool — Kabam's ToS reserves rights, and the
-  Fan Kit README asks for permission before redistributing assets. `main` stays text-only, sourced from the official public
-  spreadsheet, until then. The item→icon mapping is a hand-maintained factual list; we no longer scrape any third-party site.
+- **Fan Kit icons:** a game-icon layer (item, affinity, type and chest art) was built on a `fankit-icons` branch but not shipped (2026-07-31).
+  Kabam's ToS reserves rights and the Fan Kit README asks for permission before redistributing assets.
+  So `main` stays text-only, sourced from the official public spreadsheet, until Kabam says yes.
+- **`di.lindjo.no` direct route to the ranker:** it already forwards to the site, which opens on the ranker (`docs/PLAN-hosting.md`).
+- **Other tools:** the menu in `docs/future-tools.md`; pick the next one once Item Value is live and in use.

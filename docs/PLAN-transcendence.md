@@ -17,11 +17,11 @@ not just a binary flag.
 | --- | --- | --- |
 | 1. Data layer | Parse the three Transcendence columns (+ seal costs) into typed, ordered upgrades | ✅ DONE |
 | 1b. Acquisition data + badge | Parse unlock/antique data; 3-state premium/antiques/chest badge in the Dragon Invasion table | ✅ DONE |
-| 2. Calibration | Collect in-game AP readings to pin the power-model math | ⏳ PENDING (needs user readings) |
+| 2. Calibration | Collect in-game AP readings to pin the power-model math | ⏳ PENDING (needs a reading during a Dragon Invasion event; #33) |
 | 3. Power model | Integrate Transcendence into `computePower`, calibrated + tested | 🚧 EXPERIMENTAL — opt-in unverified estimate shipped (default off = no-op); calibration still pending |
-| 4. UI | Per-item 0–3 level control + global toggle, badges, explainer | 🚧 PARTIAL — global experimental level control + warning banner + explainer shipped; per-item 0–3 tracking still pending |
-| 5. Docs & tests | Pin every reading in `enchant.test.ts`; update `data-points.md` + explainer | ⏳ PENDING (rolls with Phases 3–4) |
-| 6. Seal recommender tool | New tool: rank airship-worthy items by AP-per-seal for scarce seals | ⏳ PENDING (blocked on Phase 3) |
+| 4. UI | Per-item 0–3 level control + global toggle, badges, explainer | ✅ DONE (experimental) — per-item ✦ level, global "All at ✦ T1–T3" override, warning banner, explainer, investment filter; per-row effect badge still open |
+| 5. Docs & tests | Pin every reading in `enchant.test.ts`; update `data-points.md` + explainer | ⏳ PENDING (rolls with #33; changelog tracking is #36) |
+| 6. Seal recommender tool | New tool: rank airship-worthy items by AP-per-seal for scarce seals | ⏳ READY — can ship flagged as experimental (#35); ownership marks are #34 |
 
 ## Phase 1 — Data layer ✅ DONE
 
@@ -54,7 +54,7 @@ Sample parses:
 - **Wyrmbane Cannon** (atk 1600, hp 50): `ATK +160`, `HP +50`, `+10% Base`.
 - The `pctBase` slot is almost always `+10%`, but ~20 special items step from `+11%` up to `+30%`.
 
-## Phase 2 — Calibration ⏳ PENDING
+## Phase 2 — Calibration ⏳ PENDING (#33)
 
 The calibration policy (`CLAUDE.md`) forbids guessing the math or fabricating item data.
 Every number below must come from an in-game reading before Phase 3 writes model code.
@@ -78,6 +78,8 @@ Every number below must come from an in-game reading before Phase 3 writes model
    orderings.
 
 ### Current player state (2026-07-29)
+
+> Five months old as of 2026-12-30: re-check the seal count and owned items with the owner before recommending the reading.
 
 Player has transcended **nothing** yet and holds **230 seals**; a single T15/T16 slot costs 130–140, so the budget buys
 essentially one high-tier level. Seals are *very* rare, so the first spend must be both the wisest AP buy **and** the
@@ -124,47 +126,32 @@ pinned test is untouched):
 **Still pending (the real Phase 3):** replace the guesses with calibrated behaviour once a reading lands, cite it inline like
 the Starforged comments, and pin the reading with `.toBe`. Until then the numbers are estimates, loudly flagged in the UI.
 
-## Phase 4 — UI 🚧 PARTIAL (global experimental control shipped; per-item pending)
+## Phase 4 — UI ✅ DONE (experimental)
 
-**Shipped in `src/tools/DragonInvasion/DragonInvasion.tsx`:**
+Shipped in `src/tools/DragonInvasion/DragonInvasion.tsx` (2026-07-29):
 
-- A global **🧪 Transcendence (experimental)** level selector (Off / L1 / L2 / L3) driving `transcendenceLevel`, a loud
-  **warning banner** whenever it is on, and an **explainer section** (§13) spelling out that the numbers are unverified.
+- A per-item ✦ **level control** (0/1/2/3) on each eligible row, saved in the `st-settings` blob through `useSettings`,
+  paralleling the ★ Starforged marks.
+- A global **🧪 Transcendence (experimental)** override ("All at ✦ T1/T2/T3"; Off uses the per-item levels), a warning banner
+  whenever transcendence is applied, and an explainer section spelling out that the numbers are unverified.
+- The "investment" filter narrows to items marked ★ and/or ✦.
 
-**Still pending:**
+Still open: a per-row badge showing the active level's AP effect.
+Possible future refinement: track which *specific* slots are unlocked if a player can unlock out of 1→2→3 order;
+assumed sequential for now, to confirm during Phase 2.
 
-- Per-item **level control** (0/1/2/3) on each eligible row, persisted to `localStorage` (e.g. key `transcendence-levels`, a
-  `Record<string, number>`), paralleling the existing `starforgedUnlocked` set + `toggleStarforged` — replacing the blunt global
-  level once the model is calibrated.
-- Row highlight / per-item badge showing the active level's effect.
-
-Possible future refinement (not v1): track which *specific* slots are unlocked when a player unlocks out of strict 1→2→3 order —
-assumed sequential for now; confirm during Phase 2.
-
-## Phase 4 — UI ⏳ PENDING (blocked on Phase 3)
-
-`src/tools/DragonInvasion/DragonInvasion.tsx`, mirroring the Starforged UX but with a 0–3 level instead of a binary:
-
-- Per-item **level control** (0/1/2/3) on each eligible row,
-  persisted to `localStorage` (e.g. key `transcendence-levels`, a `Record<string, number>`),
-  paralleling the existing `starforgedUnlocked` set + `toggleStarforged`.
-- A global **"assume max Transcendence" toggle** (like `includeStarforgedStatBoosts`) that overrides per-item levels to 3 where slots exist.
-- Row highlight + a stat badge showing the active level's effect; extend `ItemBonuses` if a per-item chip helps.
-- Extend the "How airship power is calculated" `ExplainPanel` with a Transcendence section (kept in sync per the calibration policy).
-
-Possible future refinement (not v1): track which *specific* slots are unlocked when a player unlocks out of strict 1→2→3 order —
-assumed sequential for now; confirm during Phase 2.
-
-## Phase 5 — Docs & tests ⏳ PENDING (rolls with Phases 3–4)
+## Phase 5 — Docs & tests ⏳ PENDING (rolls with #33)
 
 - Add a pinned case to `src/data/enchant.test.ts` for **every** Transcendence reading, `.toBe(<exact>)`.
 - Add the readings to the verified table in `docs/data-points.md` (alphabetical), and document the confirmed mechanics in
   "What the model is grounded on".
 - Add `transcendence` to `DIFF_FIELDS` in `scripts/sync-data.ts` (and teach `fieldToText` to `JSON.stringify` object arrays)
-  so the changelog tracks Transcendence rebalances once the ranker consumes the field.
+  so the changelog tracks Transcendence rebalances; the ranker already consumes the field experimentally (#36).
 - Re-read the in-app explainer and per-item badges; confirm every statement matches the calibrated model.
 
-## Phase 6 — Transcendence Seal Recommender (new tool) ⏳ PENDING (blocked on Phase 3)
+## Phase 6 — Transcendence Seal Recommender (new tool) ⏳ READY (#35)
+
+Can ship now on the experimental model, flagged as such; calibration (#33) later turns its numbers into verified ones.
 
 A new tool under `src/tools/TranscendenceRecommender/`, registered in the `TOOLS` array in `src/App.tsx`.
 Answers: **"seals are scarce — which item (and which slot) should I transcend next for the most airship power?"**
@@ -229,7 +216,7 @@ skips others unpredictably ("premium items are a bit weird for us"). So:
 
 - **Player-declared ownership.** Let the player mark which items they own — persisted to `localStorage`, same pattern as the
   Starforged ★ set. The recommender ranks only owned (or craftable) items. This is the load-bearing input.
-- **Acquisition badge — ✅ SHIPPED this change** (in `DragonInvasion.tsx`'s `ItemBonuses`, reused by the recommender). Data is
+- **Acquisition badge — ✅ SHIPPED (2026-07-29)** (in `DragonInvasion.tsx`'s `ItemBonuses`, reused by the recommender). Data is
   parsed at sync time: `unlockPrerequisite` (col 2), `antiqueFrom` (col 95, `string | null`), and derived `premium`
   (has an antique date **or** a pack/pass/offer/bundle/chest prerequisite). The badge is single, three-state, by priority:
   - **🏺 in Antiques** — premium item whose `antiqueFrom` is in the past: buyable by anyone now from the Antiques store.
@@ -238,7 +225,7 @@ skips others unpredictably ("premium items are a bit weird for us"). So:
   - **💎 premium** — pack/pass/offer the player may or may not have bought (tooltip notes the future antique date if known).
   - Craftable items (worker prerequisite) get no badge.
 - **Ownership is still player-declared** — the badge only tells the player *how* an item is obtained; it can't know what they
-  own. A future player-marked roster (localStorage, like the Starforged ★ set) is what lets the recommender rank only owned
+  own. A player-marked roster (in `st-settings`, like the Starforged ★ marks; #34) is what lets the recommender rank only owned
   items. The badge is the lightweight v1 the player uses to eyeball obtainability themselves.
 
 ### Scope: a Dragon Invasion event tool
